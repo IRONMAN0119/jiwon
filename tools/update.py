@@ -4,7 +4,7 @@
   SERVICE_KEY=발급받은키 python3 tools/update.py            # API에서 새로 받기
   python3 tools/update.py --from-dir 내려받은폴더            # 이미 받아 둔 JSON으로 만들기
 """
-import collections, datetime, glob, html, json, os, re, sys, time, urllib.parse, urllib.request
+import collections, datetime, glob, html, importlib.util, json, os, re, sys, time, urllib.parse, urllib.request
 
 BASE = "https://api.odcloud.kr/api/gov24/v3/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -117,7 +117,7 @@ def build(S, C):
 PAGE_CSS = """:root{--paper:#faf7f2;--sheet:#fff;--ink:#2e2b3a;--muted:#7b7788;--soft:#ece6dc;--brand:#ff7a59;--brand-soft:#ffe7df;--mark:#ffe98a;--shadow:0 6px 22px rgba(60,45,30,.07)}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#1b1a20;--sheet:#26252d;--ink:#f1eff6;--muted:#a9a5b6;--soft:#3a3844;--brand:#ff9478;--brand-soft:#4a2a22;--mark:#6f6220;--shadow:0 6px 22px rgba(0,0,0,.3)}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.7;letter-spacing:-.01em}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.7;letter-spacing:-.01em;word-break:keep-all}
 h1,h2{font-family:"Jua","Pretendard Variable",sans-serif;font-weight:400;line-height:1.3;text-wrap:balance;margin:0}
 a{color:var(--ink);font-weight:600;text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
@@ -139,6 +139,13 @@ h2{font-size:1.3rem}
 .links{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
 .cols{columns:2 260px;column-gap:28px}
 .cols li{break-inside:avoid}
+.bul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;max-width:65ch}
+.asof{font-size:.85rem;color:var(--muted);margin:0}
+.easy{background:var(--brand-soft);border-radius:18px;padding:14px 18px;margin:0}
+.glist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.glist a{display:block;background:var(--sheet);border-radius:22px;box-shadow:var(--shadow);padding:18px 20px;text-decoration:none}
+.glist b{display:block;font-size:1.08rem}
+.glist span{display:block;color:var(--muted);font-weight:400;font-size:.92rem;margin-top:2px}
 .note{font-size:.82rem;color:var(--muted);border-top:1.5px solid var(--soft);padding-top:14px;margin:0}
 """
 
@@ -188,7 +195,61 @@ def body_text(s):
     return re.sub(r"\n{3,}", "\n\n", s).strip()
 
 
-def write_pages(S, fields_of, updated):
+def load_guides():
+    f = os.path.join(ROOT, "tools", "guides.py")
+    if not os.path.exists(f):
+        return []
+    spec = importlib.util.spec_from_file_location("guides", f)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.GUIDES
+
+
+def write_guides(by_id):
+    """쉬운 말 안내 글을 guide/ 아래에 만든다. {제도ID: (slug, 제목)} 을 돌려준다."""
+    guides = [g for g in load_guides() if g["id"] in by_id]
+    out = os.path.join(ROOT, "guide")
+    os.makedirs(out, exist_ok=True)
+    e = html.escape
+    head = HEAD.replace('href="style.css"', 'href="../s/style.css"')
+    foot = """<p class="note">이 글은 {asof}을 쉬운 말로 옮긴 것입니다. 자격과 금액, 신청 기간은 바뀔 수 있으니 신청 전에 정부24나 담당 기관에서 꼭 확인하세요. 이 사이트는 정부 기관이 아닙니다.</p>
+</main></div>
+</body>
+</html>
+"""
+    keep = {"index.html"}
+    for g in guides:
+        r = by_id[g["id"]]
+        url = f"{SITE}guide/{g['slug']}.html"
+        p = [head.format(title=e(g["title"] + " | 내 지원금 찾기"), desc=e(g["desc"]), url=e(url))]
+        p.append(f"<h1>{e(g['title'])}</h1>\n<p class=\"easy\">{e(g['lead'])}</p>\n<p class=\"asof\">기준: {e(g['asof'])}</p>\n")
+        for h2, items in g["sections"]:
+            if len(items) == 1:
+                body = f'<p class="text">{e(items[0])}</p>'
+            else:
+                body = '<ul class="bul">' + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>"
+            p.append(f"<section><h2>{e(h2)}</h2>{body}</section>\n")
+        gov = r.get("상세조회URL") or "https://www.gov.kr"
+        p.append(f'<div class="cta"><a class="btn main" href="{e(gov)}" rel="noopener">신청하러 가기 (정부24)</a><a class="btn" href="../s/{g["id"]}.html">정부 원문 보기</a><a class="btn" href="../#find">나한테 맞는 지원금 찾기</a></div>\n')
+        others = [x for x in guides if x is not g]
+        if others:
+            p.append('<section><h2>다른 지원금도 쉽게 보기</h2><ul class="links">' + "".join(f'<li><a href="{x["slug"]}.html">{e(x["title"])}</a></li>' for x in others) + "</ul></section>\n")
+        p.append(foot.format(asof=e(g["asof"])))
+        open(os.path.join(out, g["slug"] + ".html"), "w", encoding="utf-8").write("".join(p))
+        keep.add(g["slug"] + ".html")
+    title, desc = "지원금 쉬운 안내 | 내 지원금 찾기", "실업급여, 근로장려금, 내일배움카드처럼 많이 찾는 지원금을 누가, 얼마나, 어떻게 받는지 쉬운 말로 정리했습니다."
+    p = [head.format(title=e(title), desc=e(desc), url=e(SITE + "guide/")), '<h1>지원금 쉬운 안내</h1>\n<p class="lead">많이 찾는 지원금을 누가, 얼마나, 어떻게 받는지 쉬운 말로 풀었어요.</p>\n<ul class="glist">']
+    p += [f'<li><a href="{g["slug"]}.html"><b>{e(g["title"])}</b><span>{e(g["lead"])}</span></a></li>' for g in guides]
+    p.append('</ul>\n<div class="cta"><a class="btn main" href="../#find">나한테 맞는 지원금 찾기</a><a class="btn" href="../s/">인기 지원금 모아보기</a></div>\n')
+    p.append(FOOT.format(updated="각 글에 적힌 날짜"))
+    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write("".join(p))
+    for f in os.listdir(out):
+        if f.endswith(".html") and f not in keep:
+            os.remove(os.path.join(out, f))
+    return {g["id"]: (g["slug"], g["title"]) for g in guides}
+
+
+def write_pages(S, fields_of, updated, guides):
     """조회수 상위 제도마다 검색에 걸리는 안내 페이지를 만든다. 만든 제도 ID 목록을 돌려준다."""
     out = os.path.join(ROOT, "s")
     os.makedirs(out, exist_ok=True)
@@ -196,6 +257,7 @@ def write_pages(S, fields_of, updated):
     people = [r for r in S if "개인" in (r["사용자구분"] or "") or "가구" in (r["사용자구분"] or "")]
     people.sort(key=lambda r: -(r["조회수"] or 0))
     chosen = [r["서비스ID"] for r in people[:PAGES]]
+    chosen += [i for i in guides if i in by_id and i not in set(chosen)]
     had = {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(out, "*.html"))} - {"index"}
     chosen += sorted(i for i in had if i in by_id and i not in set(chosen))  # 한번 만든 주소는 제도가 있는 한 유지
     for gone in had - set(chosen):
@@ -213,6 +275,8 @@ def write_pages(S, fields_of, updated):
         url = f"{SITE}s/{i}.html"
         p = [HEAD.format(title=e(title), desc=e(desc), url=e(url))]
         p.append(f"<h1>{e(name)}</h1>\n<p class=\"lead\">{e(body_text(r['서비스목적요약']))}</p>\n")
+        if i in guides:
+            p.append(f'<p class="easy">정부 설명이 어렵다면 <a href="../guide/{guides[i][0]}.html">쉬운 말로 풀어 쓴 안내</a>를 먼저 보세요.</p>\n')
         facts = [("담당 기관", r["소관기관명"]), ("분야", r["서비스분야"]), ("지원 형태", r["지원유형"]), ("신청 기한", r["신청기한"]), ("신청 방법", r["신청방법"]), ("접수 기관", r["접수기관"]), ("문의", r["전화문의"])]
         p.append('<dl class="facts">' + "".join(f"<dt>{e(k)}</dt><dd>{e(clean(v, 200))}</dd>" for k, v in facts if v) + "</dl>\n")
         target, rule = body_text(r["지원대상"]), body_text(r["선정기준"])
@@ -240,7 +304,8 @@ def write_pages(S, fields_of, updated):
     def day(r):
         d = r.get("수정일시") or r.get("등록일시") or ""
         return f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) >= 8 and d[:8].isdigit() else ""
-    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', f"<url><loc>{SITE}</loc></url>", f"<url><loc>{SITE}s/</loc></url>"]
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', f"<url><loc>{SITE}</loc></url>", f"<url><loc>{SITE}s/</loc></url>", f"<url><loc>{SITE}guide/</loc></url>"]
+    sm += [f"<url><loc>{SITE}guide/{slug}.html</loc></url>" for slug, _ in guides.values()]
     for i in sorted(chosen):
         d = day(by_id[i])
         sm.append(f"<url><loc>{SITE}s/{i}.html</loc>" + (f"<lastmod>{d}</lastmod>" if d else "") + "</url>")
@@ -267,7 +332,8 @@ def main():
     prev = json.load(open(meta_path, encoding="utf-8")).get("updated") if os.path.exists(meta_path) else None
     kst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     meta["updated"] = prev if (same and prev) else f"{kst.year}년 {kst.month}월 {kst.day}일"
-    meta["pages"] = write_pages(S, meta["fields"], meta["updated"])
+    guides = write_guides({r["서비스ID"]: r for r in S})
+    meta["pages"] = write_pages(S, meta["fields"], meta["updated"], guides)
     open(data_path, "w", encoding="utf-8").write(body)
     json.dump(meta, open(meta_path, "w", encoding="utf-8"), ensure_ascii=False)
     print(f"제도 {len(lines)}건, 안내 페이지 {len(meta['pages'])}개를 만들었습니다." + (" (데이터 변화 없음)" if same else ""))

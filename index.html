@@ -122,6 +122,7 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 .hello .tip{font-size:.88rem}
 .hello .tip b{color:var(--ink)}
+.hello .tip a{color:inherit}
 .peek{display:flex;flex-direction:column;gap:12px;background:var(--brand-soft);border-radius:28px;padding:22px}
 .peek>small{font-weight:700;color:var(--muted)}
 .peek .card{box-shadow:var(--shadow)}
@@ -134,6 +135,7 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
       <p>나이랑 사는 곳, 상황 몇 가지만 고르면 정부와 지자체 지원금 1만여 개 중에서 나한테 맞는 것만 골라 드려요.</p>
       <a class="start" href="#find">내 지원금 찾아보기</a>
       <ul class="perks"><li>가입 없이 바로</li><li>완전 무료</li><li>매일 새로 업데이트</li></ul>
+      <p class="tip">실업급여, 근로장려금처럼 많이 찾는 건 <a href="guide/"><b>쉬운 안내</b></a>로 먼저 볼 수 있어요.</p>
       <p class="tip">휴대폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있어요.</p>
     </div>
     <div class="peek" aria-label="결과 예시">
@@ -256,7 +258,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:2
     <div class="cats" id="cats"></div>
     <ul class="list" id="list"></ul>
     <button type="button" class="more" id="more" hidden>더 보기</button>
-    <p class="foot">여기 결과는 “받을 가능성이 있다”는 뜻이지 확정이 아니에요. 공개 데이터의 조건은 “이 대상을 제외하지 않는다”에 가까워서, 실제 자격·금액·신청 기간은 정부24 상세 페이지에서 꼭 확인하세요. 소득 구간은 2026년 기준 중위소득으로 계산합니다. 이 사이트는 정부 기관이 아닙니다. <a href="s/">인기 지원금 모아보기</a></p>
+    <p class="foot">여기 결과는 “받을 가능성이 있다”는 뜻이지 확정이 아니에요. 공개 데이터의 조건은 “이 대상을 제외하지 않는다”에 가까워서, 실제 자격·금액·신청 기간은 정부24 상세 페이지에서 꼭 확인하세요. 소득 구간은 2026년 기준 중위소득으로 계산합니다. 이 사이트는 정부 기관이 아닙니다. <a href="guide/">지원금 쉬운 안내</a> · <a href="s/">인기 지원금 모아보기</a></p>
   </section>
 </main>
 </div>
