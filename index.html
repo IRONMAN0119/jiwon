@@ -95,6 +95,8 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 .stamp{align-self:start;font-family:var(--display);font-size:.9rem;white-space:nowrap;padding:3px 12px;border-radius:999px}
 .stamp.hi{background:var(--mark);color:#2e2b3a;transform:rotate(-4deg)}
 .stamp.mid{background:var(--paper);color:var(--muted);font-family:var(--body);font-size:.78rem;font-weight:600}
+.group{font-size:.88rem;color:var(--muted);margin-top:8px}
+.group b{display:block;font-family:var(--display);font-weight:400;font-size:1.15rem;color:var(--ink)}
 .empty{background:var(--sheet);border-radius:22px;padding:24px;color:var(--muted);box-shadow:var(--shadow)}
 .more{align-self:center;padding:11px 26px}
 .foot{font-size:.82rem;color:var(--muted);padding-top:14px;max-width:65ch}
@@ -336,10 +338,18 @@ function render(){
     $('list').innerHTML='<li class="empty">'+(view==='saved'?'아직 찜한 게 없어요. 마음에 드는 지원금에 찜을 눌러 보세요.':'딱 맞는 게 안 보여요. 검색어나 분야를 지우거나 조건을 바꿔 보세요.')+'</li>';
     $('more').hidden=true;return;
   }
+  var nHi=0;rows.forEach(function(x){if(x.m&&x.m.s>=3)nHi++});
+  var prev='';
   $('list').innerHTML=rows.slice(0,limit).map(function(x){
     var r=x.r,m=x.m,cls=!m?'':m.s>=3?'hi':'mid',on=saved.indexOf(r[0])>=0;
+    var head='';
+    if(view==='all'&&cls!==prev){ // 묶음이 바뀌는 자리에 설명 한 줄
+      prev=cls;
+      head=cls==='hi'?'<li class="group"><b>내 조건에 맞는 지원금 '+nHi.toLocaleString()+'개</b>고른 조건과 대상이 겹치는 것부터 보여 드려요</li>'
+        :'<li class="group"><b>받을 수도 있는 지원금 '+(rows.length-nHi).toLocaleString()+'개</b>대상이 넓어서 나도 포함되는 지원금이에요</li>';
+    }
     var url='https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq='+r[1]+'&bnefType=all&svcId='+r[0];
-    return '<li class="card '+cls+'"><div><h3>'+(PAGE[r[0]]?'<a href="s/'+r[0]+'.html">'+esc(r[2])+'</a>':esc(r[2]))+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
+    return head+'<li class="card '+cls+'"><div><h3>'+(PAGE[r[0]]?'<a href="s/'+r[0]+'.html">'+esc(r[2])+'</a>':esc(r[2]))+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
       '<span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(!m?'지금 조건과 달라요':m.s>=3?'내 조건에 맞아요':'받을 수도 있어요')+'</span>'+
       '<p class="meta"><b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
       (m&&m.why.length?'<ul class="why">'+m.why.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'')+
