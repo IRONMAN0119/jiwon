@@ -96,8 +96,8 @@ mark{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;p
     </div>
     <div class="peek" aria-label="결과 예시">
       <small>이렇게 알려 드려요 (예시 화면)</small>
-      <div class="card hi"><div><h3>청년 월세 지원</h3><p class="who">월세 부담을 덜어 주는 청년 주거 지원</p></div><span class="stamp hi">찰떡</span><ul class="why"><li>1인 가구</li><li>무주택</li><li>만 19~39세</li></ul></div>
-      <div class="card hi"><div><h3>청년내일저축계좌</h3><p class="who">저축하면 정부가 돈을 보태 주는 통장</p></div><span class="stamp hi">찰떡</span><ul class="why"><li>직장인</li><li>만 15~39세</li></ul></div>
+      <div class="card hi"><div><h3>청년 월세 지원</h3><p class="who">월세 부담을 덜어 주는 청년 주거 지원</p></div><span class="stamp hi">딱 맞아요</span><ul class="why"><li>1인 가구</li><li>무주택</li><li>만 19~39세</li></ul></div>
+      <div class="card hi"><div><h3>청년내일저축계좌</h3><p class="who">저축하면 정부가 돈을 보태 주는 통장</p></div><span class="stamp hi">딱 맞아요</span><ul class="why"><li>직장인</li><li>만 15~39세</li></ul></div>
     </div>
   </div>
 </section>
@@ -281,7 +281,7 @@ function render(){
   rows.forEach(function(x){if(x.m&&x.m.s>=3)hi++});
   if(cat>=0)rows=rows.filter(function(x){return x.r[4]===cat});
   if(q)rows=rows.filter(function(x){return (x.r[2]+' '+x.r[3]+' '+x.r[5]).toLowerCase().indexOf(q)>=0});
-  $('count').innerHTML=view==='saved'?'찜한 지원금 <b>'+total+'</b>개':p.age<0?'만 나이부터 알려 주세요':'받아볼 만한 지원금 <b>'+total.toLocaleString()+'</b>개 <small>그중 찰떡 '+hi.toLocaleString()+'개'+((cat>=0||q)?' · 지금 보는 건 '+rows.length.toLocaleString()+'개':'')+'</small>';
+  $('count').innerHTML=view==='saved'?'찜한 지원금 <b>'+total+'</b>개':p.age<0?'만 나이부터 알려 주세요':'받아볼 만한 지원금 <b>'+total.toLocaleString()+'</b>개 <small>그중 딱 맞는 것 '+hi.toLocaleString()+'개'+((cat>=0||q)?' · 지금 보는 건 '+rows.length.toLocaleString()+'개':'')+'</small>';
   $('savedN').textContent=saved.filter(function(id){return BYID[id]}).length||'';
   $('tab-all').setAttribute('aria-pressed',view==='all');
   $('tab-saved').setAttribute('aria-pressed',view==='saved');
@@ -293,7 +293,7 @@ function render(){
     var r=x.r,m=x.m,cls=!m?'':m.s>=3?'hi':'mid',on=saved.indexOf(r[0])>=0;
     var url='https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq='+r[1]+'&bnefType=all&svcId='+r[0];
     return '<li class="card '+cls+'"><div><h3>'+(PAGE[r[0]]?'<a href="s/'+r[0]+'.html">'+esc(r[2])+'</a>':esc(r[2]))+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
-      '<span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(!m?'지금 조건과 달라요':m.s>=3?'찰떡':'받을 수도 있어요')+'</span>'+
+      '<span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(!m?'지금 조건과 달라요':m.s>=3?'딱 맞아요':'받을 수도 있어요')+'</span>'+
       '<p class="meta"><b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
       (m&&m.why.length?'<ul class="why">'+m.why.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'')+
       '<div class="acts"><a class="go" href="'+url+'" target="_blank" rel="noopener">신청하러 가기</a>'+
