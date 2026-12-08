@@ -46,10 +46,12 @@ button,input,select{font:inherit;color:inherit}
 mark{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;padding:0 3px;border-radius:4px}
 [hidden]{display:none!important}
 :root{--wait:0s}
-.splash{display:none;position:fixed;inset:0;z-index:10;background:#ff7a59;align-items:center;justify-content:center}
+.splash{display:none;position:fixed;inset:0;z-index:10;background:#ff7a59;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.splash b{font-family:var(--display);font-weight:400;font-size:1.9rem;animation:rise .6s cubic-bezier(.2,.7,.2,1) .55s both}
+.splash span{font-size:1rem;font-weight:600;opacity:.92;letter-spacing:.02em;animation:rise .6s cubic-bezier(.2,.7,.2,1) .85s both}
 .splash img{width:132px;height:132px;animation:pop .6s cubic-bezier(.2,.8,.2,1) both}
-.splash-on{--wait:2.25s}
-.splash-on .splash{display:flex;animation:bye .5s ease 2s forwards}
+.splash-on{--wait:2.75s}
+.splash-on .splash{display:flex;animation:bye .5s ease 2.5s forwards}
 @keyframes pop{from{opacity:0;transform:scale(.8)}}
 @keyframes bye{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.splash{display:none!important}}
@@ -64,7 +66,7 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 </script>
 </head>
 <body>
-<div class="splash" aria-hidden="true"><img src="/icon-512.png" alt="" width="132" height="132"></div>
+<div class="splash" aria-hidden="true"><img src="/icon-512.png" alt="" width="132" height="132"><b>내 지원금 찾기</b><span>jiwonfind.com</span></div>
 
 <style>
 .results{display:flex;flex-direction:column;gap:14px;min-width:0}
