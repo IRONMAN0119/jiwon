@@ -331,8 +331,7 @@ $('reset').addEventListener('click',function(){
   $('age').value='';$('inc').value='';$('sex').value='0';$('hh').value='1';$('sido').value='';fillGu();$('exampleTag').textContent='';keep();render();$('age').focus();
 });
 function route(){
-  var hasProfile=false;try{hasProfile=!!localStorage.getItem('jiwon.profile')}catch(e){}
-  var find=location.hash==='#find'||(location.hash===''&&hasProfile); // 다시 온 사람은 바로 찾기 화면으로
+  var find=location.hash==='#find'; // 주소만 치고 들어오면 항상 시작 화면부터
   $('intro').hidden=find;$('app').hidden=!find;
   if(find||location.hash==='#home')window.scrollTo(0,0);
 }
