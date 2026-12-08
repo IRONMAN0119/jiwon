@@ -15,65 +15,133 @@
 <meta property="og:url" content="https://jiwonfind.com/">
 <meta property="og:site_name" content="내 지원금 찾기">
 <link rel="sitemap" type="application/xml" href="sitemap.xml">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* 레이아웃: 왼쪽에 내 상황(서류 양식), 오른쪽에 결과 목록. 휴대폰에서는 한 줄로 쌓임. 도장 = 맞춤 정도 */
-:root{--paper:#f2f5f4;--sheet:#ffffff;--ink:#15272b;--muted:#5b6d70;--line:#d3dcda;--brand:#0e5f59;--brand-soft:#dcebe8;--seal:#c2352b;--warn:#8a6100;--warn-soft:#f6ecd0;
---display:"Gowun Batang","Noto Serif KR",serif;--body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#10191b;--sheet:#182427;--ink:#e6eeec;--muted:#9bafb0;--line:#2c3c3f;--brand:#6cc7bc;--brand-soft:#1d3a38;--seal:#f0776c;--warn:#e3bd62;--warn-soft:#3a3115}}
-:root[data-theme="dark"]{color-scheme:dark;--paper:#10191b;--sheet:#182427;--ink:#e6eeec;--muted:#9bafb0;--line:#2c3c3f;--brand:#6cc7bc;--brand-soft:#1d3a38;--seal:#f0776c;--warn:#e3bd62;--warn-soft:#3a3115}
+/* 레이아웃: 첫 화면(소개와 시작 버튼) → 찾기 화면(왼쪽 "나는 이런 사람", 오른쪽 추천 카드). 둥근 글씨, 둥근 모서리, 옅은 그림자, 형광펜 강조 */
+:root{--paper:#faf7f2;--sheet:#ffffff;--ink:#2e2b3a;--muted:#7b7788;--soft:#ece6dc;--brand:#ff7a59;--brand-soft:#ffe7df;--mint-soft:#dcf5ea;--mark:#ffe98a;--shadow:0 6px 22px rgba(60,45,30,.07);--display:"Jua","Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif;--body:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#1b1a20;--sheet:#26252d;--ink:#f1eff6;--muted:#a9a5b6;--soft:#3a3844;--brand:#ff9478;--brand-soft:#4a2a22;--mint-soft:#1d3f35;--mark:#6f6220;--shadow:0 6px 22px rgba(0,0,0,.3)}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#1b1a20;--sheet:#26252d;--ink:#f1eff6;--muted:#a9a5b6;--soft:#3a3844;--brand:#ff9478;--brand-soft:#4a2a22;--mint-soft:#1d3f35;--mark:#6f6220;--shadow:0 6px 22px rgba(0,0,0,.3)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
-h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.3}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;letter-spacing:-.01em;word-break:keep-all}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
+h1,h2{font-family:var(--display);font-weight:400}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+mark{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;padding:0 3px;border-radius:4px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{padding:28px 0 20px;border-bottom:2px solid var(--ink)}
-.top .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end;justify-content:space-between}
-.top h1{font-size:clamp(1.7rem,4vw,2.3rem)}
-.top p{margin:6px 0 0;color:var(--muted);max-width:34em}
-.source{font-size:.82rem;border:1px solid var(--line);background:var(--sheet);color:var(--muted);padding:6px 10px;border-radius:4px;max-width:27em}
-.source strong{color:var(--ink)}
+.results{display:flex;flex-direction:column;gap:14px;min-width:0}
+.summary{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.summary h2{font-size:clamp(1.35rem,3.6vw,1.75rem)}
+.summary h2 b{color:var(--brand);font-weight:400;font-variant-numeric:tabular-nums}
+.summary h2 small{display:inline-block;font-family:var(--body);font-size:.85rem;font-weight:600;color:var(--muted)}
+.tabs{display:flex;gap:6px}
+.tabs button,.cats button,.more{border:0;background:var(--sheet);padding:8px 16px;border-radius:999px;cursor:pointer;font-size:.9rem;font-weight:700;box-shadow:var(--shadow)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats button{padding:5px 12px;font-weight:600;font-size:.85rem;box-shadow:none;border:1.5px solid var(--soft)}
+.cats button[aria-pressed=true]{background:var(--mark);border-color:var(--mark);color:#2e2b3a}
+.list{display:flex;flex-direction:column;gap:12px;list-style:none;margin:0;padding:0}
+.card{background:var(--sheet);border-radius:22px;box-shadow:var(--shadow);padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px}
+.card h3{font-size:1.1rem;font-weight:700;overflow-wrap:anywhere}
+.card h3 a{color:inherit;text-decoration:none}
+.card h3 a:hover{text-decoration:underline;text-underline-offset:3px}
+.card .who{color:var(--muted);font-size:.92rem;margin:3px 0 0;overflow-wrap:anywhere}
+.card .meta{grid-column:1/-1;font-size:.84rem;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.card .meta b{color:var(--ink);font-weight:700}
+.why{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;list-style:none}
+.why li{font-size:.8rem;font-weight:600;background:var(--mint-soft);padding:3px 11px;border-radius:999px}
+.card .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.9rem;margin-top:2px}
+.go{background:var(--brand-soft);color:var(--ink);font-weight:700;text-decoration:none;padding:8px 16px;border-radius:999px}
+.save{border:1.5px solid var(--soft);background:var(--sheet);border-radius:999px;padding:7px 15px;cursor:pointer;font-weight:700}
+.save[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.stamp{align-self:start;font-family:var(--display);font-size:.9rem;white-space:nowrap;padding:3px 12px;border-radius:999px}
+.stamp.hi{background:var(--mark);color:#2e2b3a;transform:rotate(-4deg)}
+.stamp.mid{background:var(--paper);color:var(--muted);font-family:var(--body);font-size:.78rem;font-weight:600}
+.empty{background:var(--sheet);border-radius:22px;padding:24px;color:var(--muted);box-shadow:var(--shadow)}
+.more{align-self:center;padding:11px 26px}
+.foot{font-size:.82rem;color:var(--muted);padding-top:14px;max-width:65ch}
+.foot a{color:var(--ink);font-weight:700}
+</style>
+<style>
+.intro{padding:56px 0 64px}
+.intro .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
+@media (max-width:820px){.intro{padding:36px 0 48px}.intro .wrap{grid-template-columns:minmax(0,1fr);gap:28px}}
+.hello{display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+.hello h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.25}
+.hello p{margin:0;color:var(--muted);font-size:1.08rem;max-width:26em}
+.start{display:inline-block;background:var(--brand);color:#fff;font-family:var(--display);font-size:1.25rem;text-decoration:none;padding:14px 30px;border-radius:999px;box-shadow:0 8px 20px rgba(255,122,89,.35)}
+.start:hover{filter:brightness(1.05)}
+.perks{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.perks li{background:var(--sheet);border-radius:999px;padding:6px 14px;font-size:.9rem;font-weight:600;box-shadow:var(--shadow)}
+.peek{display:flex;flex-direction:column;gap:12px;background:var(--brand-soft);border-radius:28px;padding:22px}
+.peek>small{font-weight:700;color:var(--muted)}
+.peek .card{box-shadow:var(--shadow)}
+.peek .card:nth-of-type(2){margin-left:18px}
+</style>
+<section class="intro" id="intro">
+  <div class="wrap">
+    <div class="hello">
+      <h1>내가 받을 수 있는<br><mark>지원금</mark>, 한 번에 찾아봐요</h1>
+      <p>나이랑 사는 곳, 상황 몇 가지만 고르면 정부와 지자체 지원금 1만여 개 중에서 나한테 맞는 것만 골라 드려요.</p>
+      <a class="start" href="#find">내 지원금 찾아보기</a>
+      <ul class="perks"><li>가입 없이 바로</li><li>완전 무료</li><li>매일 새로 업데이트</li></ul>
+    </div>
+    <div class="peek" aria-label="결과 예시">
+      <small>이렇게 알려 드려요 (예시 화면)</small>
+      <div class="card hi"><div><h3>청년 월세 지원</h3><p class="who">월세 부담을 덜어 주는 청년 주거 지원</p></div><span class="stamp hi">찰떡</span><ul class="why"><li>1인 가구</li><li>무주택</li><li>만 19~39세</li></ul></div>
+      <div class="card hi"><div><h3>청년내일저축계좌</h3><p class="who">저축하면 정부가 돈을 보태 주는 통장</p></div><span class="stamp hi">찰떡</span><ul class="why"><li>직장인</li><li>만 15~39세</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<div id="app" hidden>
+<style>
+.top{padding:22px 0 4px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.logo{font-family:var(--display);font-size:1.5rem;color:var(--ink);text-decoration:none}
+.source{font-size:.8rem;background:var(--sheet);padding:6px 14px;border-radius:999px;color:var(--muted);box-shadow:var(--shadow)}
+.source strong{color:var(--ink);font-weight:700}
 </style>
 <header class="top">
   <div class="wrap">
-    <div>
-      <h1>내 지원금 찾기</h1>
-      <p>내 상황을 고르면 정부와 지자체 지원 제도 가운데 신청해 볼 만한 것을 추려 드립니다.</p>
-    </div>
-    <div class="source"><strong>공개 데이터 기준</strong><br>행정안전부 공공서비스(혜택) 정보, <span id="updated">2026년 12월 8일</span>에 받은 <span id="total">10,892</span>개 제도 기준</div>
+    <a class="logo" href="#home"><mark>내 지원금</mark> 찾기</a>
+    <div class="source"><strong>정부 공개 데이터</strong> · <span id="updated">2026년 12월 8일</span> 기준 <span id="total">10,892</span>개</div>
   </div>
 </header>
 
+
 <style>
-main.wrap{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:28px;padding-top:24px;padding-bottom:48px;align-items:start}
+main.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;padding-top:20px;padding-bottom:56px;align-items:start}
 @media (max-width:820px){main.wrap{grid-template-columns:minmax(0,1fr)}}
-.form{background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:18px}
-.form h2{font-size:1.15rem;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.form h2 small{font-family:var(--body);font-size:.75rem;font-weight:400;color:var(--muted)}
-.field{display:flex;flex-direction:column;gap:6px;border:0;padding:0;margin:0;min-width:0}
-.field>label,.field>legend{font-size:.85rem;font-weight:600;padding:0}
-.field input[type=number],.field select,.search{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:4px;background:var(--paper)}
+.form{background:var(--sheet);border-radius:26px;box-shadow:var(--shadow);padding:22px;display:flex;flex-direction:column;gap:18px}
+.form h2{font-size:1.4rem;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.form h2 small{font-family:var(--body);font-size:.75rem;font-weight:600;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:7px;border:0;padding:0;margin:0;min-width:0}
+.field>label,.field>legend{font-size:.9rem;font-weight:700;padding:0}
+.field input[type=number],.field select,.search{width:100%;padding:12px 14px;border:1.5px solid var(--soft);border-radius:14px;background:var(--paper)}
+.search{background:var(--sheet);box-shadow:var(--shadow);border-color:transparent}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.hint{font-size:.8rem;color:var(--muted);margin:0}
-.hint b{color:var(--brand)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
+.hint{font-size:.82rem;color:var(--muted);margin:0}
+.hint b{color:var(--ink);background:var(--mark);padding:1px 6px;border-radius:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
 .chips label{cursor:pointer}
 .chips input{position:absolute;opacity:0;pointer-events:none}
-.chips span{display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:999px;font-size:.88rem;background:var(--paper)}
-.chips input:checked+span{background:var(--brand);border-color:var(--brand);color:var(--sheet);font-weight:600}
+.chips span{display:inline-block;padding:7px 14px;border-radius:999px;font-size:.9rem;font-weight:600;background:var(--paper);border:1.5px solid var(--soft)}
+.chips input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
 .chips input:focus-visible+span{outline:3px solid var(--brand);outline-offset:2px}
-.reset{align-self:flex-start;background:none;border:0;padding:0;color:var(--brand);text-decoration:underline;cursor:pointer;font-size:.88rem}
+.reset{align-self:flex-start;background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:.88rem}
 </style>
 <main class="wrap">
   <form class="form" id="form" autocomplete="off">
-    <h2>내 상황 <small id="exampleTag">예시로 채워 둠</small></h2>
+    <h2>나는 이런 사람 <small id="exampleTag">예시로 채워 둠</small></h2>
     <div class="pair">
       <div class="field">
         <label for="age">만 나이</label>
@@ -90,7 +158,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:2
         <select id="sido" aria-label="시·도"><option value="">전국 공통만</option></select>
         <select id="gu" aria-label="시·군·구"><option value="">시·군·구 전체</option></select>
       </div>
-      <p class="hint">시·군·구까지 고르면 우리 동네 제도가 함께 나옵니다.</p>
+      <p class="hint">시·군·구까지 고르면 우리 동네 지원금도 같이 나와요.</p>
     </div>
     <div class="field">
       <label for="inc">가구 소득</label>
@@ -101,7 +169,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:2
       <p class="hint" id="incHint"></p>
     </div>
     <fieldset class="field">
-      <legend>나에게 해당하는 것</legend>
+      <legend>나는 (해당하는 거 다 골라요)</legend>
       <div class="chips" id="life">
         <label><input type="checkbox" id="l-emp" data-mask="1" checked><span>직장인</span></label>
         <label><input type="checkbox" id="l-seek" data-mask="2"><span>구직자</span></label>
@@ -118,7 +186,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:2
       </div>
     </fieldset>
     <fieldset class="field">
-      <legend>우리 가구</legend>
+      <legend>우리 집은</legend>
       <div class="chips" id="house">
         <label><input type="checkbox" id="h-single" data-mask="1" checked><span>1인 가구</span></label>
         <label><input type="checkbox" id="h-nohome" data-mask="32" checked><span>무주택</span></label>
@@ -130,58 +198,26 @@ main.wrap{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:2
         <label><input type="checkbox" id="h-extended" data-mask="128"><span>3대 이상 함께 삶</span></label>
       </div>
     </fieldset>
-    <button type="button" class="reset" id="reset">모두 지우고 처음부터</button>
+    <button type="button" class="reset" id="reset">다 지우고 처음부터</button>
   </form>
 
-<style>
-.results{display:flex;flex-direction:column;gap:14px;min-width:0}
-.summary{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:baseline;justify-content:space-between}
-.summary h2{font-size:1.35rem}
-.summary h2 b{color:var(--seal);font-variant-numeric:tabular-nums}
-.summary h2 small{font-family:var(--body);font-size:.85rem;font-weight:400;color:var(--muted)}
-.tabs{display:flex;gap:6px}
-.tabs button,.cats button,.more{border:1px solid var(--line);background:var(--sheet);padding:6px 12px;border-radius:4px;cursor:pointer;font-size:.88rem}
-.tabs button[aria-pressed=true],.cats button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.cats{display:flex;flex-wrap:wrap;gap:6px}
-.cats button{padding:4px 10px;border-radius:999px}
-.list{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
-.card{background:var(--sheet);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:6px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}
-.card.hi{border-left-color:var(--seal)}
-.card.mid{border-left-color:var(--brand)}
-.card h3{font-size:1.05rem;overflow-wrap:anywhere}
-.card .who{color:var(--muted);font-size:.9rem;margin:2px 0 0;overflow-wrap:anywhere}
-.card .meta{grid-column:1/-1;font-size:.84rem;color:var(--muted);margin:0;overflow-wrap:anywhere}
-.card .meta b{color:var(--ink);font-weight:600}
-.why{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;list-style:none}
-.why li{font-size:.8rem;background:var(--brand-soft);color:var(--brand);padding:2px 8px;border-radius:3px}
-.card .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:.88rem}
-.card a{color:var(--brand);font-weight:600}
-.save{border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:4px 10px;cursor:pointer}
-.save[aria-pressed=true]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:600}
-.stamp{align-self:start;font-family:var(--display);font-weight:700;font-size:.82rem;white-space:nowrap;padding:4px 9px;border-radius:4px;transform:rotate(-3deg)}
-.stamp.hi{color:var(--seal);border:2px solid var(--seal)}
-.stamp.mid{color:var(--brand);border:1px dashed var(--brand)}
-.empty{background:var(--sheet);border:1px dashed var(--line);border-radius:6px;padding:20px;color:var(--muted)}
-.more{align-self:center;padding:9px 22px}
-.foot a{color:var(--brand)}
-.card h3 a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
-.foot{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;max-width:65ch}
-</style>
+
   <section class="results">
     <div class="summary">
-      <h2 id="count" aria-live="polite">제도 목록을 불러오는 중입니다</h2>
+      <h2 id="count" aria-live="polite">지원금 찾는 중…</h2>
       <div class="tabs">
-        <button type="button" id="tab-all" aria-pressed="true">맞춤 결과</button>
-        <button type="button" id="tab-saved" aria-pressed="false">저장한 제도 <span id="savedN"></span></button>
+        <button type="button" id="tab-all" aria-pressed="true">추천</button>
+        <button type="button" id="tab-saved" aria-pressed="false">찜 <span id="savedN"></span></button>
       </div>
     </div>
-    <input type="search" class="search" id="q" placeholder="제도 이름이나 기관으로 찾기 (예: 월세, 장학금, 출산)" aria-label="제도 검색">
+    <input type="search" class="search" id="q" placeholder="월세, 장학금, 출산… 아무거나 검색" aria-label="제도 검색">
     <div class="cats" id="cats"></div>
     <ul class="list" id="list"></ul>
     <button type="button" class="more" id="more" hidden>더 보기</button>
-    <p class="foot">이 화면은 자격을 판정하지 않습니다. 공개 데이터의 조건 항목은 “이 대상을 제외하지 않는다”는 뜻에 가까워서, 실제 자격·금액·신청 기간은 각 제도의 정부24 상세 페이지에서 확인해야 합니다. 소득 구간은 2026년 기준 중위소득으로 계산합니다. 이 사이트는 정부 기관이 아닙니다. <a href="s/">많이 찾는 지원 제도 모아보기</a></p>
+    <p class="foot">여기 결과는 “받을 가능성이 있다”는 뜻이지 확정이 아니에요. 공개 데이터의 조건은 “이 대상을 제외하지 않는다”에 가까워서, 실제 자격·금액·신청 기간은 정부24 상세 페이지에서 꼭 확인하세요. 소득 구간은 2026년 기준 중위소득으로 계산합니다. 이 사이트는 정부 기관이 아닙니다. <a href="s/">인기 지원금 모아보기</a></p>
   </section>
 </main>
+</div>
 
 <script>
 /*LOGIC*/
@@ -224,7 +260,7 @@ function maskOf(boxId){var m=0;$(boxId).querySelectorAll('input[data-mask]:check
 function profile(){
   var a=parseInt($('age').value,10), inc=parseFloat($('inc').value), hh=parseInt($('hh').value,10);
   var b=band(hh,isNaN(inc)?null:inc*10000);
-  $('incHint').innerHTML=b<0?'월 소득을 적으면 소득 구간을 계산해 드립니다. 비워 두면 소득 조건으로 거르지 않습니다.':'세전 월 소득 기준으로 <b>'+BAND[b]+'</b> 구간입니다.';
+  $('incHint').innerHTML=b<0?'월 소득(세전, 만 원)을 적으면 구간을 계산해 줘요. 비워 둬도 돼요.':'내 소득 구간은 <b>'+BAND[b]+'</b>';
   return{age:isNaN(a)?-1:a,sex:parseInt($('sex').value,10),sido:META?META.sidos.indexOf($('sido').value):-1,gu:$('gu').value,band:b,life:maskOf('life'),house:maskOf('house'),biz:$('l-biz').checked};
 }
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -245,23 +281,23 @@ function render(){
   rows.forEach(function(x){if(x.m&&x.m.s>=3)hi++});
   if(cat>=0)rows=rows.filter(function(x){return x.r[4]===cat});
   if(q)rows=rows.filter(function(x){return (x.r[2]+' '+x.r[3]+' '+x.r[5]).toLowerCase().indexOf(q)>=0});
-  $('count').innerHTML=view==='saved'?'저장한 제도 <b>'+total+'</b>개':p.age<0?'만 나이를 입력해 주세요':'신청해 볼 만한 제도 <b>'+total.toLocaleString()+'</b>개 <small>나에게 맞춤 '+hi.toLocaleString()+((cat>=0||q)?' · 지금 보는 조건 '+rows.length.toLocaleString():'')+'</small>';
+  $('count').innerHTML=view==='saved'?'찜한 지원금 <b>'+total+'</b>개':p.age<0?'만 나이부터 알려 주세요':'받아볼 만한 지원금 <b>'+total.toLocaleString()+'</b>개 <small>그중 찰떡 '+hi.toLocaleString()+'개'+((cat>=0||q)?' · 지금 보는 건 '+rows.length.toLocaleString()+'개':'')+'</small>';
   $('savedN').textContent=saved.filter(function(id){return BYID[id]}).length||'';
   $('tab-all').setAttribute('aria-pressed',view==='all');
   $('tab-saved').setAttribute('aria-pressed',view==='saved');
   if(!rows.length){
-    $('list').innerHTML='<li class="empty">'+(view==='saved'?'아직 저장한 제도가 없습니다. 맞춤 결과에서 저장을 눌러 보세요.':'조건에 맞는 제도가 없습니다. 검색어나 분야를 지우거나, 내 상황을 바꿔 보세요.')+'</li>';
+    $('list').innerHTML='<li class="empty">'+(view==='saved'?'아직 찜한 게 없어요. 마음에 드는 지원금에 찜을 눌러 보세요.':'딱 맞는 게 안 보여요. 검색어나 분야를 지우거나 조건을 바꿔 보세요.')+'</li>';
     $('more').hidden=true;return;
   }
   $('list').innerHTML=rows.slice(0,limit).map(function(x){
     var r=x.r,m=x.m,cls=!m?'':m.s>=3?'hi':'mid',on=saved.indexOf(r[0])>=0;
     var url='https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq='+r[1]+'&bnefType=all&svcId='+r[0];
     return '<li class="card '+cls+'"><div><h3>'+(PAGE[r[0]]?'<a href="s/'+r[0]+'.html">'+esc(r[2])+'</a>':esc(r[2]))+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
-      '<span class="stamp '+(cls||'mid')+'">'+(!m?'지금 조건과 다름':m.s>=3?'나에게 맞춤':'대상에 포함')+'</span>'+
+      '<span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(!m?'지금 조건과 달라요':m.s>=3?'찰떡':'받을 수도 있어요')+'</span>'+
       '<p class="meta"><b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
       (m&&m.why.length?'<ul class="why">'+m.why.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'')+
-      '<div class="acts"><a href="'+url+'" target="_blank" rel="noopener">정부24에서 자격·신청 방법 보기</a>'+
-      '<button type="button" class="save" data-id="'+r[0]+'" aria-pressed="'+on+'">'+(on?'저장됨':'저장')+'</button></div></li>';
+      '<div class="acts"><a class="go" href="'+url+'" target="_blank" rel="noopener">신청하러 가기</a>'+
+      '<button type="button" class="save" data-id="'+r[0]+'" aria-pressed="'+on+'">'+(on?'찜함':'찜')+'</button></div></li>';
   }).join('');
   $('more').hidden=rows.length<=limit;
   $('more').textContent='더 보기 ('+(rows.length-limit).toLocaleString()+'개 남음)';
@@ -294,6 +330,13 @@ $('reset').addEventListener('click',function(){
   $('form').querySelectorAll('input[type=checkbox]').forEach(function(el){el.checked=false});
   $('age').value='';$('inc').value='';$('sex').value='0';$('hh').value='1';$('sido').value='';fillGu();$('exampleTag').textContent='';keep();render();$('age').focus();
 });
+function route(){
+  var hasProfile=false;try{hasProfile=!!localStorage.getItem('jiwon.profile')}catch(e){}
+  var find=location.hash==='#find'||(location.hash===''&&hasProfile); // 다시 온 사람은 바로 찾기 화면으로
+  $('intro').hidden=find;$('app').hidden=!find;
+  if(find||location.hash==='#home')window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);route();
 Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('data.json').then(function(r){return r.json()})]).then(function(a){
   META=a[0];DATA=a[1];DATA.forEach(function(r){BYID[r[0]]=r});
   $('total').textContent=DATA.length.toLocaleString();
@@ -303,7 +346,7 @@ Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('data.j
   $('cats').innerHTML='<button type="button" data-cat="-1" aria-pressed="true">전체 분야</button>'+META.fields.map(function(f,i){return '<button type="button" data-cat="'+i+'" aria-pressed="false">'+esc(f)+'</button>'}).join('');
   restore();render();
 }).catch(function(){
-  $('count').textContent='제도 목록을 불러오지 못했습니다';
+  $('count').textContent='목록을 불러오지 못했어요';
   $('list').innerHTML='<li class="empty">페이지를 새로 고쳐 다시 시도해 주세요.</li>';
 });
 </script>

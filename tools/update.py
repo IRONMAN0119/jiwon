@@ -114,32 +114,32 @@ def build(S, C):
     return lines, {"sidos": sidos, "gu": gu_map, "fields": fields}
 
 
-PAGE_CSS = """:root{--paper:#f2f5f4;--sheet:#fff;--ink:#15272b;--muted:#5b6d70;--line:#d3dcda;--brand:#0e5f59;--brand-soft:#dcebe8;--seal:#c2352b}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#10191b;--sheet:#182427;--ink:#e6eeec;--muted:#9bafb0;--line:#2c3c3f;--brand:#6cc7bc;--brand-soft:#1d3a38;--seal:#f0776c}}
+PAGE_CSS = """:root{--paper:#faf7f2;--sheet:#fff;--ink:#2e2b3a;--muted:#7b7788;--soft:#ece6dc;--brand:#ff7a59;--brand-soft:#ffe7df;--mark:#ffe98a;--shadow:0 6px 22px rgba(60,45,30,.07)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#1b1a20;--sheet:#26252d;--ink:#f1eff6;--muted:#a9a5b6;--soft:#3a3844;--brand:#ff9478;--brand-soft:#4a2a22;--mark:#6f6220;--shadow:0 6px 22px rgba(0,0,0,.3)}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.7}
-h1,h2{font-family:"Gowun Batang","Noto Serif KR",serif;line-height:1.3;text-wrap:balance;margin:0}
-a{color:var(--brand)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.7;letter-spacing:-.01em}
+h1,h2{font-family:"Jua","Pretendard Variable",sans-serif;font-weight:400;line-height:1.3;text-wrap:balance;margin:0}
+a{color:var(--ink);font-weight:600;text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:0 20px}
-.top{border-bottom:2px solid var(--ink);padding:16px 0}
-.top a{font-family:"Gowun Batang",serif;font-weight:700;font-size:1.15rem;color:var(--ink);text-decoration:none}
-main{padding:28px 0 48px;display:flex;flex-direction:column;gap:20px}
-h1{font-size:clamp(1.5rem,4vw,2rem);overflow-wrap:anywhere}
+.top{padding:22px 0 0}
+.top a{font-family:"Jua",sans-serif;font-weight:400;font-size:1.35rem;text-decoration:none;background:linear-gradient(transparent 58%,var(--mark) 58%)}
+main{padding:24px 0 56px;display:flex;flex-direction:column;gap:22px}
+h1{font-size:clamp(1.7rem,4.8vw,2.4rem);overflow-wrap:anywhere}
 .lead{margin:0;color:var(--muted)}
-.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;background:var(--sheet);border:1px solid var(--line);border-left:4px solid var(--seal);border-radius:6px;padding:14px 16px;font-size:.93rem}
-.facts dt{color:var(--muted)}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;background:var(--sheet);border-radius:22px;box-shadow:var(--shadow);padding:18px 20px;font-size:.93rem}
+.facts dt{color:var(--muted);font-weight:600}
 .facts dd{margin:0;overflow-wrap:anywhere}
 section{display:flex;flex-direction:column;gap:8px}
-h2{font-size:1.15rem}
+h2{font-size:1.3rem}
 .text{margin:0;white-space:pre-line;overflow-wrap:anywhere;max-width:65ch}
 .cta{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-block;padding:10px 16px;border-radius:4px;font-weight:600;text-decoration:none;border:1px solid var(--brand)}
-.btn.main{background:var(--brand);color:var(--sheet)}
+.btn{display:inline-block;padding:11px 20px;border-radius:999px;font-weight:700;text-decoration:none;background:var(--sheet);box-shadow:var(--shadow)}
+.btn.main{background:var(--brand);color:#fff}
 .links{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
 .cols{columns:2 260px;column-gap:28px}
 .cols li{break-inside:avoid}
-.note{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin:0}
+.note{font-size:.82rem;color:var(--muted);border-top:1.5px solid var(--soft);padding-top:14px;margin:0}
 """
 
 HEAD = """<!DOCTYPE html>
@@ -155,7 +155,8 @@ HEAD = """<!DOCTYPE html>
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
 <meta property="og:site_name" content="내 지원금 찾기">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -208,7 +209,7 @@ def write_pages(S, fields_of, updated):
             if text:
                 p.append(f"<section><h2>{head}</h2><p class=\"text\">{e(text)}</p></section>\n")
         gov = r.get("상세조회URL") or "https://www.gov.kr"
-        p.append(f'<div class="cta"><a class="btn main" href="{e(gov)}" rel="noopener">정부24에서 신청·자격 확인</a><a class="btn" href="../">내 상황에 맞는 제도 찾기</a></div>\n')
+        p.append(f'<div class="cta"><a class="btn main" href="{e(gov)}" rel="noopener">신청하러 가기 (정부24)</a><a class="btn" href="../#find">나한테 맞는 지원금 찾기</a></div>\n')
         near = [x for x in by_field[r["서비스분야"] or "기타"] if x["서비스ID"] != i][:6]
         if near:
             p.append(f"<section><h2>{e(r['서비스분야'] or '기타')} 분야에서 많이 찾는 제도</h2><ul class=\"links\">" + "".join(f'<li><a href="{x["서비스ID"]}.html">{e(clean(x["서비스명"], 60))}</a> · {e(x["소관기관명"] or "")}</li>' for x in near) + "</ul></section>\n")
@@ -219,7 +220,7 @@ def write_pages(S, fields_of, updated):
             open(f, "w", encoding="utf-8").write(new)
     # 모아보기
     title, desc = "많이 찾는 정부 지원 제도 모아보기 | 내 지원금 찾기", f"정부24에서 많이 찾는 지원 제도 {len(chosen):,}개를 분야별로 모았습니다. 제도별 지원 대상과 신청 방법을 확인하세요."
-    p = [HEAD.format(title=e(title), desc=e(desc), url=e(SITE + "s/")), "<h1>많이 찾는 지원 제도</h1>\n<p class=\"lead\">정부24에서 조회가 많은 제도를 분야별로 모았습니다. 내 조건에 맞는 것만 보려면 <a href=\"../\">맞춤 찾기</a>를 이용하세요.</p>\n"]
+    p = [HEAD.format(title=e(title), desc=e(desc), url=e(SITE + "s/")), "<h1>요즘 많이 찾는 지원금</h1>\n<p class=\"lead\">정부24에서 조회가 많은 제도를 분야별로 모았습니다. 내 조건에 맞는 것만 보려면 <a href=\"../#find\">맞춤 찾기</a>를 이용하세요.</p>\n"]
     for fld in sorted(by_field):
         p.append(f"<section><h2>{e(fld)}</h2><ul class=\"links cols\">" + "".join(f'<li><a href="{x["서비스ID"]}.html">{e(clean(x["서비스명"], 60))}</a></li>' for x in by_field[fld]) + "</ul></section>\n")
     p.append(FOOT.format(updated=e(updated)))
