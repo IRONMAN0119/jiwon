@@ -302,12 +302,12 @@ function render(){
   $('more').hidden=rows.length<=limit;
   $('more').textContent='더 보기 ('+(rows.length-limit).toLocaleString()+'개 남음)';
 }
-function keep(){ // 다음에 열 때 다시 채워 주기 위한 저장
+function keep(){ // 같은 방문 안에서 다른 페이지를 보고 돌아와도 입력값이 남도록 저장
   var o={};$('form').querySelectorAll('input,select').forEach(function(el){o[el.id]=el.type==='checkbox'?el.checked:el.value});
-  try{localStorage.setItem('jiwon.profile',JSON.stringify(o))}catch(e){}
+  try{sessionStorage.setItem('jiwon.profile',JSON.stringify(o))}catch(e){}
 }
 function restore(){
-  var o=null;try{o=JSON.parse(localStorage.getItem('jiwon.profile')||'null')}catch(e){}
+  var o=null;try{localStorage.removeItem('jiwon.profile');o=JSON.parse(sessionStorage.getItem('jiwon.profile')||'null')}catch(e){} // 새로 들어오면 예시부터, 보던 중에는 입력값 유지
   if(!o){$('sido').value='서울특별시';fillGu();return}
   $('exampleTag').textContent='';
   if(o.sido!=null){$('sido').value=o.sido;fillGu()}
