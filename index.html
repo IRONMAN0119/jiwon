@@ -44,8 +44,8 @@ mark{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;p
 :root{--wait:0s}
 .splash{display:none;position:fixed;inset:0;z-index:10;background:#ff7a59;align-items:center;justify-content:center}
 .splash img{width:132px;height:132px;animation:pop .6s cubic-bezier(.2,.8,.2,1) both}
-.splash-on{--wait:1.45s}
-.splash-on .splash{display:flex;animation:bye .5s ease 1.2s forwards}
+.splash-on{--wait:2.25s}
+.splash-on .splash{display:flex;animation:bye .5s ease 2s forwards}
 @keyframes pop{from{opacity:0;transform:scale(.8)}}
 @keyframes bye{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.splash{display:none!important}}
