@@ -122,10 +122,13 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 .hello>:nth-child(3){animation-delay:calc(var(--wait) + .32s)}
 .hello>:nth-child(4){animation-delay:calc(var(--wait) + .42s)}
 .hello>:nth-child(5){animation-delay:calc(var(--wait) + .5s)}
+.hello>:nth-child(n+6){animation-delay:calc(var(--wait) + .58s)}
 .peek{animation-delay:calc(var(--wait) + .45s)}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 .legal{grid-column:1/-1;font-size:.8rem;color:var(--muted);margin:16px 0 0}
 .legal a{color:inherit}
+.install{border:0;background:var(--sheet);color:var(--ink);font-weight:700;font-size:.95rem;padding:11px 18px;border-radius:999px;box-shadow:var(--shadow);cursor:pointer;text-align:left}
+.install::before{content:"+";display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;text-align:center;margin-right:8px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800}
 .hello .tip{font-size:.88rem}
 .hello .tip b{color:var(--ink)}
 .hello .tip a{color:inherit}
@@ -142,7 +145,8 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
       <a class="start" href="#find">내 지원금 찾아보기</a>
       <ul class="perks"><li>가입 없이 바로</li><li>완전 무료</li><li>매일 새로 업데이트</li></ul>
       <p class="tip">실업급여, 근로장려금처럼 많이 찾는 건 <a href="guide/"><b>쉬운 안내</b></a>로 먼저 볼 수 있어요.</p>
-      <p class="tip">휴대폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있어요.</p>
+      <button type="button" class="install" id="install">여기를 눌러 홈 화면에 추가하면 앱처럼 쓸 수 있어요</button>
+      <p class="tip" id="installHelp" hidden></p>
     </div>
     <div class="peek" aria-label="결과 예시">
       <small>이렇게 알려 드려요 (예시 화면)</small>
@@ -405,6 +409,21 @@ function route(){
   },still?0:220);
 }
 window.addEventListener('hashchange',route);route();
+// 홈 화면에 추가: 안드로이드는 설치 창을 바로 띄우고, 아이폰 등은 방법을 알려 준다
+var installEvt=null,installBtn=$('install'),installHelp=$('installHelp');
+var asApp=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+if(asApp)installBtn.hidden=true;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installEvt=e});
+window.addEventListener('appinstalled',function(){installBtn.hidden=true;installHelp.hidden=true});
+installBtn.addEventListener('click',function(){
+  if(installEvt){installEvt.prompt();installEvt=null;return}
+  var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua),inApp=/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(ua);
+  installHelp.innerHTML=inApp?'지금은 다른 앱 안에서 열려 있어요. 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 누른 다음 다시 시도해 주세요.'
+    :ios?'사파리 아래쪽 <b>공유 버튼</b>(네모에서 화살표가 올라가는 모양)을 누르고 <b>홈 화면에 추가</b>를 골라 주세요.'
+    :'브라우저 메뉴(오른쪽 위 점 세 개)에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러 주세요.';
+  installHelp.hidden=false;
+});
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js')}catch(e){}}
 Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('data.json').then(function(r){return r.json()})]).then(function(a){
   META=a[0];DATA=a[1];DATA.forEach(function(r){BYID[r[0]]=r});
   $('total').textContent=DATA.length.toLocaleString();
