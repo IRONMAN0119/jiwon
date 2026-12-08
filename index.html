@@ -38,6 +38,9 @@ button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 mark{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;padding:0 3px;border-radius:4px}
 [hidden]{display:none!important}
+.leave{opacity:0;transform:translateY(-12px);transition:opacity .22s ease,transform .22s ease}
+.enter{animation:enter .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes enter{from{opacity:0;transform:translateY(20px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -340,10 +343,20 @@ $('reset').addEventListener('click',function(){
   $('form').querySelectorAll('input[type=checkbox]').forEach(function(el){el.checked=false});
   $('age').value='';$('inc').value='';$('sex').value='0';$('hh').value='1';$('sido').value='';fillGu();$('exampleTag').textContent='';keep();render();$('age').focus();
 });
+var routeSeq=0,routed=false;
 function route(){
   var find=location.hash==='#find'; // 주소만 치고 들어오면 항상 시작 화면부터
-  $('intro').hidden=find;$('app').hidden=!find;
-  if(find||location.hash==='#home')window.scrollTo(0,0);
+  var show=$(find?'app':'intro'),hide=$(find?'intro':'app'),seq=++routeSeq;
+  if(!routed||hide.hidden){routed=true;hide.hidden=true;show.hidden=false;return} // 처음 열 때는 바로 보여 준다
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  hide.classList.add('leave'); // 지금 화면이 살짝 올라가며 사라지고
+  setTimeout(function(){
+    hide.classList.remove('leave');
+    if(seq!==routeSeq)return;
+    hide.hidden=true;show.hidden=false;window.scrollTo(0,0);
+    show.classList.add('enter'); // 다음 화면이 아래에서 떠오른다
+    setTimeout(function(){show.classList.remove('enter')},500);
+  },still?0:220);
 }
 window.addEventListener('hashchange',route);route();
 Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('data.json').then(function(r){return r.json()})]).then(function(a){
