@@ -41,13 +41,26 @@ button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 mark{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;padding:0 3px;border-radius:4px}
 [hidden]{display:none!important}
+:root{--wait:0s}
+.splash{display:none;position:fixed;inset:0;z-index:10;background:#ff7a59;align-items:center;justify-content:center}
+.splash img{width:132px;height:132px;animation:pop .6s cubic-bezier(.2,.8,.2,1) both}
+.splash-on{--wait:1.45s}
+.splash-on .splash{display:flex;animation:bye .5s ease 1.2s forwards}
+@keyframes pop{from{opacity:0;transform:scale(.8)}}
+@keyframes bye{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.splash{display:none!important}}
 .leave{opacity:0;transform:translateY(-12px);transition:opacity .22s ease,transform .22s ease}
 .enter{animation:enter .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes enter{from{opacity:0;transform:translateY(20px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+// 홈 화면 아이콘으로 열었을 때만, 한 번 열 때마다 한 번씩 아이콘 화면을 먼저 보여 준다
+try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&!sessionStorage.getItem('jiwon.splash')){document.documentElement.classList.add('splash-on');sessionStorage.setItem('jiwon.splash','1')}}catch(e){}
+</script>
 </head>
 <body>
+<div class="splash" aria-hidden="true"><img src="/icon-512.png" alt="" width="132" height="132"></div>
 
 <style>
 .results{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -96,12 +109,12 @@ mark{background:linear-gradient(transparent 58%,var(--mark) 58%);color:inherit;p
 .perks li{background:var(--sheet);border-radius:999px;padding:6px 14px;font-size:.9rem;font-weight:600;box-shadow:var(--shadow)}
 /* 처음 열릴 때 글 → 버튼 → 예시 카드 순서로 차례차례 떠오른다 */
 .hello>*,.peek{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
-.hello>:nth-child(1){animation-delay:.08s}
-.hello>:nth-child(2){animation-delay:.2s}
-.hello>:nth-child(3){animation-delay:.32s}
-.hello>:nth-child(4){animation-delay:.42s}
-.hello>:nth-child(5){animation-delay:.5s}
-.peek{animation-delay:.45s}
+.hello>:nth-child(1){animation-delay:calc(var(--wait) + .08s)}
+.hello>:nth-child(2){animation-delay:calc(var(--wait) + .2s)}
+.hello>:nth-child(3){animation-delay:calc(var(--wait) + .32s)}
+.hello>:nth-child(4){animation-delay:calc(var(--wait) + .42s)}
+.hello>:nth-child(5){animation-delay:calc(var(--wait) + .5s)}
+.peek{animation-delay:calc(var(--wait) + .45s)}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 .hello .tip{font-size:.88rem}
 .hello .tip b{color:var(--ink)}
