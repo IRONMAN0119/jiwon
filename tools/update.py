@@ -4,7 +4,7 @@
   SERVICE_KEY=발급받은키 python3 tools/update.py            # API에서 새로 받기
   python3 tools/update.py --from-dir 내려받은폴더            # 이미 받아 둔 JSON으로 만들기
 """
-import collections, datetime, json, os, re, sys, time, urllib.parse, urllib.request
+import collections, datetime, glob, html, json, os, re, sys, time, urllib.parse, urllib.request
 
 BASE = "https://api.odcloud.kr/api/gov24/v3/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -12,6 +12,8 @@ LIFE = ["JA0326","JA0327","JA0320","JA0317","JA0318","JA0319","JA0302","JA0303",
 HOUSE = ["JA0404","JA0403","JA0411","JA0401","JA0402","JA0412","JA0413","JA0414"]
 INC = ["JA0201","JA0202","JA0203","JA0204","JA0205"]
 SHORT = {"서울":"서울특별시","부산":"부산광역시","대구":"대구광역시","인천":"인천광역시","대전":"대전광역시","울산":"울산광역시","세종":"세종특별자치시","경기":"경기도","강원":"강원특별자치도","충북":"충청북도","충남":"충청남도","전북":"전북특별자치도","전남":"전남광주통합특별시","경남":"경상남도","경북":"경상북도","제주":"제주특별자치도"}
+SITE = "https://ironman0119.github.io/jiwon/"  # 주소가 바뀌면 여기만 고친다
+PAGES = 1000  # 조회수 상위 몇 개 제도에 안내 페이지를 만들지
 MIN_ROWS = 5000  # 이보다 적게 받으면 뭔가 잘못된 것으로 보고 기존 파일을 지킨다
 
 
@@ -112,6 +114,129 @@ def build(S, C):
     return lines, {"sidos": sidos, "gu": gu_map, "fields": fields}
 
 
+PAGE_CSS = """:root{--paper:#f2f5f4;--sheet:#fff;--ink:#15272b;--muted:#5b6d70;--line:#d3dcda;--brand:#0e5f59;--brand-soft:#dcebe8;--seal:#c2352b}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#10191b;--sheet:#182427;--ink:#e6eeec;--muted:#9bafb0;--line:#2c3c3f;--brand:#6cc7bc;--brand-soft:#1d3a38;--seal:#f0776c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.7}
+h1,h2{font-family:"Gowun Batang","Noto Serif KR",serif;line-height:1.3;text-wrap:balance;margin:0}
+a{color:var(--brand)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+.top{border-bottom:2px solid var(--ink);padding:16px 0}
+.top a{font-family:"Gowun Batang",serif;font-weight:700;font-size:1.15rem;color:var(--ink);text-decoration:none}
+main{padding:28px 0 48px;display:flex;flex-direction:column;gap:20px}
+h1{font-size:clamp(1.5rem,4vw,2rem);overflow-wrap:anywhere}
+.lead{margin:0;color:var(--muted)}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;background:var(--sheet);border:1px solid var(--line);border-left:4px solid var(--seal);border-radius:6px;padding:14px 16px;font-size:.93rem}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+section{display:flex;flex-direction:column;gap:8px}
+h2{font-size:1.15rem}
+.text{margin:0;white-space:pre-line;overflow-wrap:anywhere;max-width:65ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-block;padding:10px 16px;border-radius:4px;font-weight:600;text-decoration:none;border:1px solid var(--brand)}
+.btn.main{background:var(--brand);color:var(--sheet)}
+.links{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.cols{columns:2 260px;column-gap:28px}
+.cols li{break-inside:avoid}
+.note{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin:0}
+"""
+
+HEAD = """<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{url}">
+<meta property="og:site_name" content="내 지원금 찾기">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a href="../">내 지원금 찾기</a></div></header>
+<div class="wrap"><main>
+"""
+
+FOOT = """<p class="note">이 페이지는 행정안전부 「대한민국 공공서비스(혜택) 정보」 공개 데이터를 {updated} 기준으로 옮긴 것입니다. 자격과 금액, 신청 기간은 바뀔 수 있으니 신청 전에 정부24나 담당 기관에서 꼭 확인하세요. 이 사이트는 정부 기관이 아닙니다.</p>
+</main></div>
+</body>
+</html>
+"""
+
+
+def body_text(s):
+    s = (s or "").replace("\r\n", "\n").replace("\r", "\n")
+    s = re.sub(r"[ \t]+\n", "\n", s)
+    return re.sub(r"\n{3,}", "\n\n", s).strip()
+
+
+def write_pages(S, fields_of, updated):
+    """조회수 상위 제도마다 검색에 걸리는 안내 페이지를 만든다. 만든 제도 ID 목록을 돌려준다."""
+    out = os.path.join(ROOT, "s")
+    os.makedirs(out, exist_ok=True)
+    by_id = {r["서비스ID"]: r for r in S}
+    people = [r for r in S if "개인" in (r["사용자구분"] or "") or "가구" in (r["사용자구분"] or "")]
+    people.sort(key=lambda r: -(r["조회수"] or 0))
+    chosen = [r["서비스ID"] for r in people[:PAGES]]
+    had = {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(out, "*.html"))} - {"index"}
+    chosen += sorted(i for i in had if i in by_id and i not in set(chosen))  # 한번 만든 주소는 제도가 있는 한 유지
+    for gone in had - set(chosen):
+        os.remove(os.path.join(out, gone + ".html"))
+    open(os.path.join(out, "style.css"), "w", encoding="utf-8").write(PAGE_CSS)
+    e = html.escape
+    by_field = collections.defaultdict(list)
+    for i in chosen:
+        by_field[by_id[i]["서비스분야"] or "기타"].append(by_id[i])
+    for i in chosen:
+        r = by_id[i]
+        name = clean(r["서비스명"], 80)
+        title = f"{name} 신청 방법과 지원 대상 | 내 지원금 찾기"
+        desc = clean(f"{r['소관기관명']} {name}. {r['서비스목적요약'] or ''} 지원 대상, 지원 내용, 신청 방법을 정리했습니다.", 150)
+        url = f"{SITE}s/{i}.html"
+        p = [HEAD.format(title=e(title), desc=e(desc), url=e(url))]
+        p.append(f"<h1>{e(name)}</h1>\n<p class=\"lead\">{e(body_text(r['서비스목적요약']))}</p>\n")
+        facts = [("담당 기관", r["소관기관명"]), ("분야", r["서비스분야"]), ("지원 형태", r["지원유형"]), ("신청 기한", r["신청기한"]), ("신청 방법", r["신청방법"]), ("접수 기관", r["접수기관"]), ("문의", r["전화문의"])]
+        p.append('<dl class="facts">' + "".join(f"<dt>{e(k)}</dt><dd>{e(clean(v, 200))}</dd>" for k, v in facts if v) + "</dl>\n")
+        target, rule = body_text(r["지원대상"]), body_text(r["선정기준"])
+        for head, text in (("누가 받을 수 있나요", target), ("선정 기준", "" if rule in ("", target, "지원대상과 동일") else rule), ("무엇을 지원하나요", body_text(r["지원내용"]))):
+            if text:
+                p.append(f"<section><h2>{head}</h2><p class=\"text\">{e(text)}</p></section>\n")
+        gov = r.get("상세조회URL") or "https://www.gov.kr"
+        p.append(f'<div class="cta"><a class="btn main" href="{e(gov)}" rel="noopener">정부24에서 신청·자격 확인</a><a class="btn" href="../">내 상황에 맞는 제도 찾기</a></div>\n')
+        near = [x for x in by_field[r["서비스분야"] or "기타"] if x["서비스ID"] != i][:6]
+        if near:
+            p.append(f"<section><h2>{e(r['서비스분야'] or '기타')} 분야에서 많이 찾는 제도</h2><ul class=\"links\">" + "".join(f'<li><a href="{x["서비스ID"]}.html">{e(clean(x["서비스명"], 60))}</a> · {e(x["소관기관명"] or "")}</li>' for x in near) + "</ul></section>\n")
+        p.append(FOOT.format(updated=e(updated)))
+        new = "".join(p)
+        f = os.path.join(out, i + ".html")
+        if not os.path.exists(f) or open(f, encoding="utf-8").read() != new:
+            open(f, "w", encoding="utf-8").write(new)
+    # 모아보기
+    title, desc = "많이 찾는 정부 지원 제도 모아보기 | 내 지원금 찾기", f"정부24에서 많이 찾는 지원 제도 {len(chosen):,}개를 분야별로 모았습니다. 제도별 지원 대상과 신청 방법을 확인하세요."
+    p = [HEAD.format(title=e(title), desc=e(desc), url=e(SITE + "s/")), "<h1>많이 찾는 지원 제도</h1>\n<p class=\"lead\">정부24에서 조회가 많은 제도를 분야별로 모았습니다. 내 조건에 맞는 것만 보려면 <a href=\"../\">맞춤 찾기</a>를 이용하세요.</p>\n"]
+    for fld in sorted(by_field):
+        p.append(f"<section><h2>{e(fld)}</h2><ul class=\"links cols\">" + "".join(f'<li><a href="{x["서비스ID"]}.html">{e(clean(x["서비스명"], 60))}</a></li>' for x in by_field[fld]) + "</ul></section>\n")
+    p.append(FOOT.format(updated=e(updated)))
+    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write("".join(p))
+    # 사이트맵
+    def day(r):
+        d = r.get("수정일시") or r.get("등록일시") or ""
+        return f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) >= 8 and d[:8].isdigit() else ""
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', f"<url><loc>{SITE}</loc></url>", f"<url><loc>{SITE}s/</loc></url>"]
+    for i in sorted(chosen):
+        d = day(by_id[i])
+        sm.append(f"<url><loc>{SITE}s/{i}.html</loc>" + (f"<lastmod>{d}</lastmod>" if d else "") + "</url>")
+    sm.append("</urlset>\n")
+    open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8").write("\n".join(sm))
+    return sorted(chosen)
+
+
 def main():
     if "--from-dir" in sys.argv:
         d = sys.argv[sys.argv.index("--from-dir") + 1]
@@ -125,15 +250,15 @@ def main():
         sys.exit(f"받은 건수가 너무 적습니다(목록 {len(S)}, 조건 {len(C)}). 기존 파일을 그대로 둡니다.")
     lines, meta = build(S, C)
     body = "[\n" + ",\n".join(json.dumps(l, ensure_ascii=False, separators=(",", ":")) for l in lines) + "\n]\n"
-    old = os.path.join(ROOT, "data.json")
-    if os.path.exists(old) and open(old, encoding="utf-8").read() == body:
-        print("바뀐 내용이 없습니다.")
-        return
+    data_path, meta_path = os.path.join(ROOT, "data.json"), os.path.join(ROOT, "meta.json")
+    same = os.path.exists(data_path) and open(data_path, encoding="utf-8").read() == body
+    prev = json.load(open(meta_path, encoding="utf-8")).get("updated") if os.path.exists(meta_path) else None
     kst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
-    meta["updated"] = f"{kst.year}년 {kst.month}월 {kst.day}일"
-    open(old, "w", encoding="utf-8").write(body)
-    json.dump(meta, open(os.path.join(ROOT, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    print(f"제도 {len(lines)}건으로 갱신했습니다.")
+    meta["updated"] = prev if (same and prev) else f"{kst.year}년 {kst.month}월 {kst.day}일"
+    meta["pages"] = write_pages(S, meta["fields"], meta["updated"])
+    open(data_path, "w", encoding="utf-8").write(body)
+    json.dump(meta, open(meta_path, "w", encoding="utf-8"), ensure_ascii=False)
+    print(f"제도 {len(lines)}건, 안내 페이지 {len(meta['pages'])}개를 만들었습니다." + (" (데이터 변화 없음)" if same else ""))
 
 
 if __name__ == "__main__":

@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>내 지원금 찾기</title>
-<meta name="claude:search" content="한국 정부·지자체 지원 제도 1만여 개에서 내게 맞는 것을 찾아 주는 앱의 시제품입니다. 나이, 지역, 가구 소득, 직업과 가구 상황을 고르면 조건에 맞는 제도를 맞춤 순서로 보여 주고, 분야별로 거르거나 검색하고 관심 제도를 저장할 수 있습니다. 관공서 서류와 도장을 닮은 차분한 화면입니다. 보조금 찾기, 복지 혜택 검색, 정부 혜택 체크리스트로도 부를 수 있습니다.">
+<meta name="description" content="나이, 지역, 소득, 가구 상황을 고르면 정부와 지자체 지원 제도 1만여 개 가운데 신청해 볼 만한 지원금을 바로 추려 드립니다. 무료, 회원가입 없음.">
+<link rel="canonical" href="https://ironman0119.github.io/jiwon/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="내 지원금 찾기">
+<meta property="og:description" content="내 상황을 고르면 받을 수 있는 정부·지자체 지원금을 추려 드립니다.">
+<meta property="og:url" content="https://ironman0119.github.io/jiwon/">
+<meta property="og:site_name" content="내 지원금 찾기">
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
 /* 레이아웃: 왼쪽에 내 상황(서류 양식), 오른쪽에 결과 목록. 휴대폰에서는 한 줄로 쌓임. 도장 = 맞춤 정도 */
@@ -37,7 +44,7 @@ button,input,select{font:inherit;color:inherit}
       <h1>내 지원금 찾기</h1>
       <p>내 상황을 고르면 정부와 지자체 지원 제도 가운데 신청해 볼 만한 것을 추려 드립니다.</p>
     </div>
-    <div class="source"><strong>시제품 · 실제 데이터</strong><br>행정안전부 공공서비스(혜택) 정보, <span id="updated">2026년 12월 8일</span>에 받은 <span id="total">10,892</span>개 제도 기준</div>
+    <div class="source"><strong>공개 데이터 기준</strong><br>행정안전부 공공서비스(혜택) 정보, <span id="updated">2026년 12월 8일</span>에 받은 <span id="total">10,892</span>개 제도 기준</div>
   </div>
 </header>
 
@@ -153,6 +160,8 @@ main.wrap{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:2
 .stamp.mid{color:var(--brand);border:1px dashed var(--brand)}
 .empty{background:var(--sheet);border:1px dashed var(--line);border-radius:6px;padding:20px;color:var(--muted)}
 .more{align-self:center;padding:9px 22px}
+.foot a{color:var(--brand)}
+.card h3 a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
 .foot{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;max-width:65ch}
 </style>
   <section class="results">
@@ -167,7 +176,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:2
     <div class="cats" id="cats"></div>
     <ul class="list" id="list"></ul>
     <button type="button" class="more" id="more" hidden>더 보기</button>
-    <p class="foot">이 화면은 자격을 판정하지 않습니다. 공개 데이터의 조건 항목은 “이 대상을 제외하지 않는다”는 뜻에 가까워서, 실제 자격·금액·신청 기간은 각 제도의 정부24 상세 페이지에서 확인해야 합니다. 소득 구간은 2026년 기준 중위소득으로 계산합니다.</p>
+    <p class="foot">이 화면은 자격을 판정하지 않습니다. 공개 데이터의 조건 항목은 “이 대상을 제외하지 않는다”는 뜻에 가까워서, 실제 자격·금액·신청 기간은 각 제도의 정부24 상세 페이지에서 확인해야 합니다. 소득 구간은 2026년 기준 중위소득으로 계산합니다. 이 사이트는 정부 기관이 아닙니다. <a href="s/">많이 찾는 지원 제도 모아보기</a></p>
   </section>
 </main>
 
@@ -205,7 +214,7 @@ function match(r,p){
 }
 /*END*/
 var $=function(id){return document.getElementById(id)};
-var DATA=[],META=null,BYID={},view='all',cat=-1,limit=30,saved=[];
+var DATA=[],META=null,BYID={},PAGE={},view='all',cat=-1,limit=30,saved=[];
 try{saved=JSON.parse(localStorage.getItem('jiwon.saved')||'[]')}catch(e){saved=[]}
 function persist(){try{localStorage.setItem('jiwon.saved',JSON.stringify(saved))}catch(e){}}
 function maskOf(boxId){var m=0;$(boxId).querySelectorAll('input[data-mask]:checked').forEach(function(el){m|=parseInt(el.getAttribute('data-mask'),10)});return m}
@@ -244,7 +253,7 @@ function render(){
   $('list').innerHTML=rows.slice(0,limit).map(function(x){
     var r=x.r,m=x.m,cls=!m?'':m.s>=3?'hi':'mid',on=saved.indexOf(r[0])>=0;
     var url='https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq='+r[1]+'&bnefType=all&svcId='+r[0];
-    return '<li class="card '+cls+'"><div><h3>'+esc(r[2])+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
+    return '<li class="card '+cls+'"><div><h3>'+(PAGE[r[0]]?'<a href="s/'+r[0]+'.html">'+esc(r[2])+'</a>':esc(r[2]))+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
       '<span class="stamp '+(cls||'mid')+'">'+(!m?'지금 조건과 다름':m.s>=3?'나에게 맞춤':'대상에 포함')+'</span>'+
       '<p class="meta"><b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
       (m&&m.why.length?'<ul class="why">'+m.why.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'')+
@@ -286,6 +295,7 @@ Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('data.j
   META=a[0];DATA=a[1];DATA.forEach(function(r){BYID[r[0]]=r});
   $('total').textContent=DATA.length.toLocaleString();
   if(META.updated)$('updated').textContent=META.updated;
+  (META.pages||[]).forEach(function(id){PAGE[id]=1});
   $('sido').innerHTML='<option value="">전국 공통만</option>'+META.sidos.map(function(s){return '<option>'+esc(s)+'</option>'}).join('');
   $('cats').innerHTML='<button type="button" data-cat="-1" aria-pressed="true">전체 분야</button>'+META.fields.map(function(f,i){return '<button type="button" data-cat="'+i+'" aria-pressed="false">'+esc(f)+'</button>'}).join('');
   restore();render();

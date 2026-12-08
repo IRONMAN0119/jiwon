@@ -1,0 +1,26 @@
+:root{--paper:#f2f5f4;--sheet:#fff;--ink:#15272b;--muted:#5b6d70;--line:#d3dcda;--brand:#0e5f59;--brand-soft:#dcebe8;--seal:#c2352b}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#10191b;--sheet:#182427;--ink:#e6eeec;--muted:#9bafb0;--line:#2c3c3f;--brand:#6cc7bc;--brand-soft:#1d3a38;--seal:#f0776c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.7}
+h1,h2{font-family:"Gowun Batang","Noto Serif KR",serif;line-height:1.3;text-wrap:balance;margin:0}
+a{color:var(--brand)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+.top{border-bottom:2px solid var(--ink);padding:16px 0}
+.top a{font-family:"Gowun Batang",serif;font-weight:700;font-size:1.15rem;color:var(--ink);text-decoration:none}
+main{padding:28px 0 48px;display:flex;flex-direction:column;gap:20px}
+h1{font-size:clamp(1.5rem,4vw,2rem);overflow-wrap:anywhere}
+.lead{margin:0;color:var(--muted)}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;background:var(--sheet);border:1px solid var(--line);border-left:4px solid var(--seal);border-radius:6px;padding:14px 16px;font-size:.93rem}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+section{display:flex;flex-direction:column;gap:8px}
+h2{font-size:1.15rem}
+.text{margin:0;white-space:pre-line;overflow-wrap:anywhere;max-width:65ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-block;padding:10px 16px;border-radius:4px;font-weight:600;text-decoration:none;border:1px solid var(--brand)}
+.btn.main{background:var(--brand);color:var(--sheet)}
+.links{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.cols{columns:2 260px;column-gap:28px}
+.cols li{break-inside:avoid}
+.note{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin:0}
