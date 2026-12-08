@@ -182,7 +182,7 @@ HEAD = """<!DOCTYPE html>
 <div class="wrap"><main>
 """
 
-FOOT = """<p class="note">이 페이지는 행정안전부 「대한민국 공공서비스(혜택) 정보」 공개 데이터를 {updated} 기준으로 옮긴 것입니다. 자격과 금액, 신청 기간은 바뀔 수 있으니 신청 전에 정부24나 담당 기관에서 꼭 확인하세요. 이 사이트는 정부 기관이 아닙니다.</p>
+FOOT = """<p class="note">이 페이지는 행정안전부 「대한민국 공공서비스(혜택) 정보」 공개 데이터를 {updated} 기준으로 옮긴 것입니다. 자격과 금액, 신청 기간은 바뀔 수 있으니 신청 전에 정부24나 담당 기관에서 꼭 확인하세요. 이 사이트는 정부 기관이 아닙니다. <a href="../about.html">사이트 소개</a> · <a href="../privacy.html">개인정보처리방침</a></p>
 </main></div>
 </body>
 </html>
@@ -212,7 +212,7 @@ def write_guides(by_id):
     os.makedirs(out, exist_ok=True)
     e = html.escape
     head = HEAD.replace('href="style.css"', 'href="../s/style.css"')
-    foot = """<p class="note">이 글은 {asof}을 쉬운 말로 옮긴 것입니다. 자격과 금액, 신청 기간은 바뀔 수 있으니 신청 전에 정부24나 담당 기관에서 꼭 확인하세요. 이 사이트는 정부 기관이 아닙니다.</p>
+    foot = """<p class="note">이 글은 {asof}을 쉬운 말로 옮긴 것입니다. 자격과 금액, 신청 기간은 바뀔 수 있으니 신청 전에 정부24나 담당 기관에서 꼭 확인하세요. 이 사이트는 정부 기관이 아닙니다. <a href="../about.html">사이트 소개</a> · <a href="../privacy.html">개인정보처리방침</a></p>
 </main></div>
 </body>
 </html>
@@ -304,7 +304,7 @@ def write_pages(S, fields_of, updated, guides):
     def day(r):
         d = r.get("수정일시") or r.get("등록일시") or ""
         return f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) >= 8 and d[:8].isdigit() else ""
-    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', f"<url><loc>{SITE}</loc></url>", f"<url><loc>{SITE}s/</loc></url>", f"<url><loc>{SITE}guide/</loc></url>"]
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', f"<url><loc>{SITE}</loc></url>", f"<url><loc>{SITE}s/</loc></url>", f"<url><loc>{SITE}guide/</loc></url>", f"<url><loc>{SITE}about.html</loc></url>", f"<url><loc>{SITE}privacy.html</loc></url>"]
     sm += [f"<url><loc>{SITE}guide/{slug}.html</loc></url>" for slug, _ in guides.values()]
     for i in sorted(chosen):
         d = day(by_id[i])
