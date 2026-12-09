@@ -341,10 +341,12 @@ def write_pages(S, fields_of, updated, guides, D):
             p.append(f'<section><h2>준비할 서류</h2><p class="text">{e(docs)}</p></section>\n')
         site = apply_url(det)
         tel = phone_of(r["전화문의"])
+        gov = f"https://www.gov.kr/portal/rcvfvrSvc/dtlEx/{i}"  # 휴대폰에서도 앱 없이 열리는 정부24 주소
         btns = (f'<a class="btn main" href="{e(site)}" rel="noopener">온라인 신청 사이트로 가기</a>' if site else "")
-        btns += (f'<a class="btn{"" if site else " main"}" href="tel:{tel}">전화로 문의하기 {tel}</a>' if tel else "")
+        btns += f'<a class="btn{"" if site else " main"}" href="{e(gov)}" rel="noopener">정부24에서 신청·확인하기</a>'
+        btns += (f'<a class="btn" href="tel:{tel}">전화로 문의하기 {tel}</a>' if tel else "")
         btns += '<a class="btn" href="../#find">나한테 맞는 지원금 찾기</a>'
-        p.append(f'<div class="cta">{btns}</div>\n<p class="asof">정부24 원문은 <a href="{e(gov)}" rel="noopener">여기</a>에서 볼 수 있어요. 휴대폰에서는 정부24 앱 설치를 요구할 수 있어서 컴퓨터로 여는 것을 권해요.</p>\n')
+        p.append(f'<div class="cta">{btns}</div>\n<p class="asof">정부24 화면에서 ‘타 사이트 이동’을 누르면 신청 사이트의 첫 화면으로 가요. 거기서 제도 이름을 검색하거나 메뉴에서 찾아 주세요.</p>\n')
         near = [x for x in by_field[r["서비스분야"] or "기타"] if x["서비스ID"] != i][:6]
         if near:
             p.append(f"<section><h2>{e(r['서비스분야'] or '기타')} 분야에서 많이 찾는 제도</h2><ul class=\"links\">" + "".join(f'<li><a href="{x["서비스ID"]}.html">{e(clean(x["서비스명"], 60))}</a> · {e(x["소관기관명"] or "")}</li>' for x in near) + "</ul></section>\n")

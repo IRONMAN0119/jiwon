@@ -32,11 +32,11 @@ else fetch('d/'+('00'+(crc32(id)%128)).slice(-3)+'.json').then(function(r){retur
   var facts=[['담당 기관',v[2]],['분야',v[3]],['지원 형태',v[4]],['신청 기한',v[5]],['신청 방법',v[6]],['접수 기관',v[7]],['문의',v[8]]];
   var h='<h1>'+esc(v[0])+'</h1><p class="lead">'+esc(v[1])+'</p><dl class="facts">'+facts.filter(function(f){return f[1]}).map(function(f){return '<dt>'+f[0]+'</dt><dd>'+esc(f[1])+'</dd>'}).join('')+'</dl>';
   [['누가 받을 수 있나요',v[9]],['선정 기준',v[10]],['무엇을 지원하나요',v[11]],['준비할 서류',v[12]]].forEach(function(s){if(s[1])h+='<section><h2>'+s[0]+'</h2><p class="text">'+esc(s[1])+'</p></section>'});
-  var gov=v[14]?'https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq='+v[14]+'&bnefType=all&svcId='+id:'https://www.gov.kr';
+  var gov='https://www.gov.kr/portal/rcvfvrSvc/dtlEx/'+id; // 휴대폰에서도 앱 없이 열리는 정부24 주소
   var site=/^https?:\/\//.test(v[13]||'')?v[13]:'';
   var tm=/(?:^|[^\d-])(0\d{1,2}-\d{3,4}-\d{4}|1\d{3}-\d{4}|1\d{2,3})(?![\d-]|년)/.exec(v[8]||''),tel=tm?tm[1]:'';
-  h+='<div class="cta">'+(site?'<a class="btn main" href="'+esc(site)+'" rel="noopener">온라인 신청 사이트로 가기</a>':'')+(tel?'<a class="btn'+(site?'':' main')+'" href="tel:'+tel+'">전화로 문의하기 '+tel+'</a>':'')+'<a class="btn" href="./#find">찾기 화면으로 돌아가기</a></div>';
-  h+='<p class="asof">정부24 원문은 <a href="'+esc(gov)+'" rel="noopener">여기</a>에서 볼 수 있어요. 휴대폰에서는 정부24 앱 설치를 요구할 수 있어서 컴퓨터로 여는 것을 권해요.</p>';
+  h+='<div class="cta">'+(site?'<a class="btn main" href="'+esc(site)+'" rel="noopener">온라인 신청 사이트로 가기</a>':'')+'<a class="btn'+(site?'':' main')+'" href="'+esc(gov)+'" rel="noopener">정부24에서 신청·확인하기</a>'+(tel?'<a class="btn" href="tel:'+tel+'">전화로 문의하기 '+tel+'</a>':'')+'<a class="btn" href="./#find">찾기 화면으로 돌아가기</a></div>';
+  h+='<p class="asof">정부24 화면에서 ‘타 사이트 이동’을 누르면 신청 사이트의 첫 화면으로 가요. 거기서 제도 이름을 검색하거나 메뉴에서 찾아 주세요.</p>';
   h+='<p class="note">행정안전부 「대한민국 공공서비스(혜택) 정보」 공개 데이터를 옮긴 내용입니다. 자격과 금액, 신청 기간은 바뀔 수 있으니 신청 전에 담당 기관에서 꼭 확인하세요. 이 사이트는 정부 기관이 아닙니다. <a href="about.html">사이트 소개</a> · <a href="privacy.html">개인정보처리방침</a></p>';
   main.innerHTML=h;
 }).catch(function(){fail('잠시 뒤에 다시 시도해 주세요.')});
