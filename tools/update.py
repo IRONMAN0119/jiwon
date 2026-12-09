@@ -214,6 +214,15 @@ def apply_url(detail):
     return u if re.match(r"^https?://[^\s\"'<>]+$", u) else ""
 
 
+PHONE = re.compile(r"(?<![\d-])(0\d{1,2}-\d{3,4}-\d{4}|1\d{3}-\d{4}|1\d{2,3})(?![\d-]|년)")
+
+
+def phone_of(text):
+    """문의처 글에서 바로 걸 수 있는 전화번호 하나를 뽑는다. 없으면 빈 문자열."""
+    m = PHONE.search(text or "")
+    return m.group(1) if m else ""
+
+
 def write_chunks(S, D):
     """맞춤 결과에서 바로 보여 줄 제도 상세 내용을 d/ 아래에 나눠 저장한다. 조회수처럼 매일 바뀌는 값은 넣지 않는다."""
     out = os.path.join(ROOT, "d")
@@ -331,8 +340,11 @@ def write_pages(S, fields_of, updated, guides, D):
         if docs:
             p.append(f'<section><h2>준비할 서류</h2><p class="text">{e(docs)}</p></section>\n')
         site = apply_url(det)
-        btns = (f'<a class="btn main" href="{e(site)}" rel="noopener">온라인 신청 사이트로 가기</a>' if site else "") + f'<a class="btn{"" if site else " main"}" href="{e(gov)}" rel="noopener">정부24에서 보기</a><a class="btn" href="../#find">나한테 맞는 지원금 찾기</a>'
-        p.append(f'<div class="cta">{btns}</div>\n<p class="asof">휴대폰에서는 정부24 화면이 앱 설치를 요구할 수 있어요. 그럴 땐 위에 적힌 신청 방법과 접수 기관, 문의 전화를 이용하세요.</p>\n')
+        tel = phone_of(r["전화문의"])
+        btns = (f'<a class="btn main" href="{e(site)}" rel="noopener">온라인 신청 사이트로 가기</a>' if site else "")
+        btns += (f'<a class="btn{"" if site else " main"}" href="tel:{tel}">전화로 문의하기 {tel}</a>' if tel else "")
+        btns += '<a class="btn" href="../#find">나한테 맞는 지원금 찾기</a>'
+        p.append(f'<div class="cta">{btns}</div>\n<p class="asof">정부24 원문은 <a href="{e(gov)}" rel="noopener">여기</a>에서 볼 수 있어요. 휴대폰에서는 정부24 앱 설치를 요구할 수 있어서 컴퓨터로 여는 것을 권해요.</p>\n')
         near = [x for x in by_field[r["서비스분야"] or "기타"] if x["서비스ID"] != i][:6]
         if near:
             p.append(f"<section><h2>{e(r['서비스분야'] or '기타')} 분야에서 많이 찾는 제도</h2><ul class=\"links\">" + "".join(f'<li><a href="{x["서비스ID"]}.html">{e(clean(x["서비스명"], 60))}</a> · {e(x["소관기관명"] or "")}</li>' for x in near) + "</ul></section>\n")
