@@ -273,6 +273,22 @@ def track_fresh(S, today):
     return [[i, d] for d, i in picked[:300]]
 
 
+CHANGED_DAYS = 7  # 정부가 내용을 고친 지 이 기간 안인 제도를 '내용 바뀜'으로 보여 준다
+
+
+def recent_changes(S, today, skip):
+    t = datetime.date(today // 10000, today // 100 % 100, today % 100) - datetime.timedelta(days=CHANGED_DAYS)
+    cut = t.year * 10000 + t.month * 100 + t.day
+    out = []
+    for r in S:
+        d = (r.get("수정일시") or "")[:8]
+        u = r["사용자구분"] or ""
+        if d.isdigit() and int(d) >= cut and r["서비스ID"] not in skip and ("개인" in u or "가구" in u):
+            out.append((int(d), r["서비스ID"]))
+    out.sort(reverse=True)
+    return [[i, d] for d, i in out[:2000]]
+
+
 def load_guides():
     f = os.path.join(ROOT, "tools", "guides.py")
     if not os.path.exists(f):
@@ -430,6 +446,7 @@ def main():
     meta["pages"] = write_pages(S, meta["fields"], meta["updated"], guides, D)
     meta["chunks"] = CHUNKS
     meta["fresh"] = track_fresh(S, kst.year * 10000 + kst.month * 100 + kst.day)
+    meta["changed"] = recent_changes(S, kst.year * 10000 + kst.month * 100 + kst.day, {f[0] for f in meta["fresh"]})
     write_chunks(S, D)
     print(f"상세 자료 {len(D)}건을 반영했습니다.")
     open(data_path, "w", encoding="utf-8").write(body)

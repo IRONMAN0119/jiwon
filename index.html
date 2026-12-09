@@ -164,20 +164,20 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 .top{padding:22px 0 4px}
 .top .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
 .brandrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.today{border:0;cursor:pointer;font-family:var(--display);font-size:1.05rem;background:var(--brand);color:#fff;padding:7px 16px;border-radius:999px;box-shadow:0 6px 16px rgba(255,122,89,.3)}
-.today span{display:inline-block;min-width:1.5em;margin-left:4px;padding:0 6px;border-radius:999px;background:#fff;color:var(--brand);font-family:var(--body);font-weight:800;font-size:.82rem}
-.today span:empty{display:none}
-.today[aria-pressed=true]{background:var(--ink);box-shadow:none}
+.navbtn{font-family:var(--display);font-size:1.15rem;text-decoration:none;color:var(--ink);background:var(--sheet);padding:8px 18px;border-radius:999px;box-shadow:var(--shadow)}
+.navbtn[aria-current=page]{background:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(255,122,89,.3)}
+.navbtn span{display:inline-block;min-width:1.5em;text-align:center;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--mark);color:#2e2b3a;font-family:var(--body);font-weight:800;font-size:.8rem}
+.navbtn span:empty{display:none}
 .logo{font-family:var(--display);font-size:1.5rem;color:var(--ink);text-decoration:none}
 .source{font-size:.8rem;background:var(--sheet);padding:6px 14px;border-radius:999px;color:var(--muted);box-shadow:var(--shadow)}
 .source strong{color:var(--ink);font-weight:700}
 </style>
 <header class="top">
   <div class="wrap">
-    <div class="brandrow">
-      <a class="logo" href="#home"><mark>내 지원금</mark> 찾기</a>
-      <button type="button" class="today" id="today" aria-pressed="false">오늘의 지원금 <span id="freshN"></span></button>
-    </div>
+    <nav class="brandrow" aria-label="화면 고르기">
+      <a class="navbtn" id="nav-find" href="#find">내 지원금 찾기</a>
+      <a class="navbtn" id="nav-today" href="#today">오늘의 지원금 <span id="freshN"></span></a>
+    </nav>
     <div class="source"><strong>정부 공개 데이터</strong> · <span id="updated">2026년 12월 8일</span> 기준 <span id="total">10,892</span>개</div>
   </div>
 </header>
@@ -204,7 +204,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:2
 .chips input:focus-visible+span{outline:3px solid var(--brand);outline-offset:2px}
 .reset{align-self:flex-start;background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:.88rem}
 </style>
-<main class="wrap">
+<main class="wrap" id="finder">
   <form class="form" id="form" autocomplete="off">
     <h2>나는 이런 사람 <small id="exampleTag">예시로 채워 둠</small></h2>
     <div class="pair">
@@ -282,6 +282,27 @@ main.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:2
     <p class="foot">여기 결과는 “받을 가능성이 있다”는 뜻이지 확정이 아니에요. 공개 데이터의 조건은 “이 대상을 제외하지 않는다”에 가까워서, 실제 자격·금액·신청 기간은 정부24 상세 페이지에서 꼭 확인하세요. 소득 구간은 2026년 기준 중위소득으로 계산합니다. 이 사이트는 정부 기관이 아닙니다. <a href="guide/">지원금 쉬운 안내</a> · <a href="s/">인기 지원금 모아보기</a> · <a href="about.html">사이트 소개</a> · <a href="privacy.html">개인정보처리방침</a></p>
   </section>
 </main>
+
+<style>
+.todayview{display:flex;flex-direction:column;gap:18px;padding-top:20px;padding-bottom:56px}
+.todayview h2{font-size:clamp(1.5rem,4.4vw,2rem)}
+.todayview .lead{margin:0;color:var(--muted);max-width:40em}
+.regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px}
+.regions button{border:0;cursor:pointer;background:var(--sheet);border-radius:20px;box-shadow:var(--shadow);padding:16px 10px 13px;font-family:var(--display);font-size:1.2rem;display:flex;flex-direction:column;align-items:center;gap:2px}
+.regions button small{font-family:var(--body);font-size:.78rem;font-weight:700;color:var(--muted)}
+.regions button[aria-pressed=true]{background:var(--brand);color:#fff}
+.regions button[aria-pressed=true] small{color:#fff}
+.stamp.chg{background:var(--mint-soft);color:var(--ink);font-family:var(--body);font-size:.78rem;font-weight:700}
+</style>
+<section class="wrap todayview" id="todayView" hidden>
+  <div>
+    <h2><mark>오늘의 지원금</mark></h2>
+    <p class="lead">새로 들어온 지원금(최근 45일)과 내용이 바뀐 지원금(최근 7일)을 지역별로 모았어요. 매일 새벽에 새로 확인해요.</p>
+  </div>
+  <div class="regions" id="regions" role="group" aria-label="지역 고르기"></div>
+  <ul class="list" id="todayList"><li class="empty">위에서 지역을 골라 주세요.</li></ul>
+  <p class="foot">‘새로 등록’은 이 사이트에 처음 들어온 날, ‘내용 바뀜’은 정부가 내용을 고친 날 기준이에요. 자격과 금액은 신청 전에 담당 기관에서 꼭 확인하세요.</p>
+</section>
 </div>
 
 <script>
@@ -358,7 +379,6 @@ function render(){
   $('savedN').textContent=saved.filter(function(id){return BYID[id]}).length||'';
   $('tab-all').setAttribute('aria-pressed',view==='all');
   $('tab-saved').setAttribute('aria-pressed',view==='saved');
-  $('today').setAttribute('aria-pressed',view==='fresh');
   $('freshN').textContent=fresh.length||'';
   if(!rows.length){
     $('list').innerHTML='<li class="empty">'+(view==='saved'?'아직 찜한 게 없어요. 마음에 드는 지원금에 찜을 눌러 보세요.':view==='fresh'?'요즘 새로 들어온 지원금이 없어요. 새 지원금이 등록되면 여기에 바로 보여 드릴게요.':'딱 맞는 게 안 보여요. 검색어나 분야를 지우거나 조건을 바꿔 보세요.')+'</li>';
@@ -405,26 +425,59 @@ $('form').addEventListener('input',function(e){if(e.target.id==='sido'){fillGu()
 $('q').addEventListener('input',function(){limit=30;render()});
 $('cats').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;cat=parseInt(b.getAttribute('data-cat'),10);limit=30;
   $('cats').querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});render()});
-$('list').addEventListener('click',function(e){
+document.addEventListener('click',function(e){
   var b=e.target.closest('.save');if(!b)return;
   var id=b.getAttribute('data-id'),i=saved.indexOf(id);
   if(i>=0)saved.splice(i,1);else saved.push(id);
-  persist();render();
+  persist();render();renderToday();
 });
 $('more').addEventListener('click',function(){limit+=30;render()});
 $('tab-all').addEventListener('click',function(){view='all';limit=30;render()});
 $('tab-saved').addEventListener('click',function(){view='saved';limit=30;render()});
-$('today').addEventListener('click',function(){ // 맨 위 '오늘의 지원금' 버튼: 새로 들어온 지원금 목록으로 바꾸고 그 자리로 내려간다
-  view='fresh';limit=30;render();
-  var el=document.querySelector('.results');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});
-});
 $('reset').addEventListener('click',function(){
   $('form').querySelectorAll('input[type=checkbox]').forEach(function(el){el.checked=false});
   $('age').value='';$('inc').value='';$('sex').value='0';$('hh').value='1';$('sido').value='';fillGu();$('exampleTag').textContent='';keep();render();$('age').focus();
 });
+// ── 오늘의 지원금: 지역을 고르면 그 지역에 새로 들어오거나 내용이 바뀐 지원금을 보여 준다
+var SHORT={'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','광주광역시':'광주','대전광역시':'대전','울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','전라남도':'전남','전남광주통합특별시':'전남·광주','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
+var todayReg=null;try{todayReg=localStorage.getItem('jiwon.region')}catch(e){}
+function md(d){return (Math.floor(d/100)%100)+'월 '+(d%100)+'일'}
+function todayCard(x){
+  var r=x.r,on=saved.indexOf(r[0])>=0,url=PAGE[r[0]]?'s/'+r[0]+'.html':'d.html?id='+r[0];
+  return '<li class="card"><div><h3><a href="'+url+'">'+esc(r[2])+'</a></h3><p class="who">'+esc(r[3])+'</p></div>'+
+    '<span class="stamp '+(x.k==='new'?'hi':'chg')+'">'+(x.k==='new'?'새로 등록':'내용 바뀜')+'</span>'+
+    '<p class="meta"><span class="newday">'+md(x.d)+'</span> <b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
+    '<div class="acts"><a class="go" href="'+url+'">신청 방법 보기</a><button type="button" class="save" data-id="'+r[0]+'" aria-pressed="'+on+'">'+(on?'찜함':'찜')+'</button></div></li>';
+}
+function renderToday(){
+  if(!META)return;
+  var items=[];
+  (META.fresh||[]).forEach(function(f){var r=BYID[f[0]];if(r&&r[6]!==3)items.push({r:r,d:f[1],k:'new'})});
+  (META.changed||[]).forEach(function(f){var r=BYID[f[0]];if(r&&r[6]!==3)items.push({r:r,d:f[1],k:'chg'})});
+  function regOf(r){return r[6]===0?'n':String(r[7])}
+  var count={};items.forEach(function(x){var k=regOf(x.r);count[k]=(count[k]||0)+1});
+  var btn=function(key,label){return '<button type="button" data-reg="'+key+'" aria-pressed="'+(todayReg===key)+'">'+esc(label)+'<small>'+(count[key]||0)+'개</small></button>'};
+  $('regions').innerHTML=btn('n','전국 공통')+META.sidos.map(function(s,i){return btn(String(i),SHORT[s]||s)}).join('');
+  if(todayReg===null||(todayReg!=='n'&&!META.sidos[+todayReg])){$('todayList').innerHTML='<li class="empty">위에서 지역을 골라 주세요. 고른 지역은 다음에도 기억해 둘게요.</li>';return}
+  var name=todayReg==='n'?'전국 공통':(SHORT[META.sidos[+todayReg]]||META.sidos[+todayReg]);
+  var mine=items.filter(function(x){return regOf(x.r)===todayReg}).sort(function(a,b){return b.d-a.d});
+  var fresh=mine.filter(function(x){return x.k==='new'}),chg=mine.filter(function(x){return x.k==='chg'}),h='';
+  h+='<li class="group"><b>'+esc(name)+'에 새로 들어온 지원금 '+fresh.length+'개</b>최근 45일</li>'+(fresh.length?fresh.map(todayCard).join(''):'<li class="empty">최근 45일 동안 새로 들어온 지원금이 없어요.</li>');
+  h+='<li class="group"><b>'+esc(name)+'에서 내용이 바뀐 지원금 '+chg.length+'개</b>최근 7일</li>'+(chg.length?chg.slice(0,60).map(todayCard).join(''):'<li class="empty">최근 7일 동안 내용이 바뀐 지원금이 없어요.</li>');
+  if(todayReg!=='n'){var nat=items.filter(function(x){return x.k==='new'&&regOf(x.r)==='n'}).sort(function(a,b){return b.d-a.d});
+    if(nat.length)h+='<li class="group"><b>전국 공통으로 새로 들어온 지원금 '+nat.length+'개</b>어디에 살든 해당될 수 있어요</li>'+nat.map(todayCard).join('');}
+  $('todayList').innerHTML=h;
+}
+$('regions').addEventListener('click',function(e){var b=e.target.closest('button[data-reg]');if(!b)return;
+  todayReg=b.getAttribute('data-reg');try{localStorage.setItem('jiwon.region',todayReg)}catch(err){}
+  renderToday();var el=$('todayList');if(el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'})});
 var routeSeq=0,routed=false;
 function route(){
-  var find=location.hash==='#find'; // 주소만 치고 들어오면 항상 시작 화면부터
+  var today=location.hash==='#today',find=location.hash==='#find'||today; // 주소만 치고 들어오면 항상 시작 화면부터
+  var sub=$(today?'todayView':'finder'),other=$(today?'finder':'todayView'); // 찾기 ↔ 오늘의 지원금
+  $('nav-find').setAttribute('aria-current',today?'false':'page');$('nav-today').setAttribute('aria-current',today?'page':'false');
+  if(sub.hidden){other.hidden=true;sub.hidden=false;if(routed&&!$('app').hidden){sub.classList.add('enter');setTimeout(function(){sub.classList.remove('enter')},500);window.scrollTo(0,0)}}
+  if(today)renderToday();
   var show=$(find?'app':'intro'),hide=$(find?'intro':'app'),seq=++routeSeq;
   if(!routed||hide.hidden){routed=true;hide.hidden=true;show.hidden=false;return} // 처음 열 때는 바로 보여 준다
   var still=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -460,7 +513,7 @@ Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('data.j
   (META.pages||[]).forEach(function(id){PAGE[id]=1});
   $('sido').innerHTML='<option value="">전국 공통만</option>'+META.sidos.map(function(s){return '<option>'+esc(s)+'</option>'}).join('');
   $('cats').innerHTML='<button type="button" data-cat="-1" aria-pressed="true">전체 분야</button>'+META.fields.map(function(f,i){return '<button type="button" data-cat="'+i+'" aria-pressed="false">'+esc(f)+'</button>'}).join('');
-  restore();render();
+  restore();render();renderToday();
 }).catch(function(){
   $('count').textContent='목록을 불러오지 못했어요';
   $('list').innerHTML='<li class="empty">페이지를 새로 고쳐 다시 시도해 주세요.</li>';
