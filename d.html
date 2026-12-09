@@ -45,7 +45,8 @@ else fetch('d/'+('00'+(crc32(id)%128)).slice(-3)+'.json').then(function(r){retur
   document.title=v[0]+' | 내 지원금 찾기';
   var facts=[['담당 기관',v[2]],['분야',v[3]],['지원 형태',v[4]],['신청 기한',v[5]],['신청 방법',v[6]],['접수 기관',v[7]],['문의',v[8]]];
   var e=endDate(v[5]),gone=e>0&&e<TODAY;
-  var h='<h1>'+esc(v[0])+'</h1><p class="lead">'+esc(v[1])+'</p>'+(gone?'<p class="easy">이번 신청 기간은 지났어요. 다음 신청 기간에 다시 열릴 수 있으니 담당 기관 공지를 확인해 보세요.</p>':'')+'<dl class="facts">'+facts.filter(function(f){return f[1]}).map(function(f){return '<dt>'+f[0]+'</dt><dd>'+esc(f[1])+'</dd>'}).join('')+'</dl>';
+  var left=(!e||gone)?-1:Math.round((new Date(Math.floor(e/10000),Math.floor(e/100)%100-1,e%100)-new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()))/864e5);
+  var h='<h1>'+esc(v[0])+'</h1><p class="lead">'+esc(v[1])+'</p>'+(left>=0&&left<=14?'<p class="easy"><b>마감 임박.</b> 신청 마감이 '+(left===0?'오늘이에요':left+'일 남았어요')+'.</p>':'')+(gone?'<p class="easy">이번 신청 기간은 지났어요. 다음 신청 기간에 다시 열릴 수 있으니 담당 기관 공지를 확인해 보세요.</p>':'')+'<dl class="facts">'+facts.filter(function(f){return f[1]}).map(function(f){return '<dt>'+f[0]+'</dt><dd>'+esc(f[1])+'</dd>'}).join('')+'</dl>';
   [['누가 받을 수 있나요',v[9]],['선정 기준',v[10]],['무엇을 지원하나요',v[11]],['준비할 서류',v[12]]].forEach(function(s){if(s[1])h+='<section><h2>'+s[0]+'</h2><p class="text">'+esc(s[1])+'</p></section>'});
   var gov='https://www.gov.kr/portal/rcvfvrSvc/dtlEx/'+id; // 휴대폰에서도 앱 없이 열리는 정부24 주소
   var site=/^https?:\/\//.test(v[13]||'')?v[13]:'';

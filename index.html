@@ -33,9 +33,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 레이아웃: 첫 화면(소개와 시작 버튼) → 찾기 화면(왼쪽 "나는 이런 사람", 오른쪽 추천 카드). 둥근 글씨, 둥근 모서리, 옅은 그림자, 형광펜 강조 */
-:root{--paper:#faf7f2;--sheet:#ffffff;--ink:#2e2b3a;--muted:#7b7788;--soft:#ece6dc;--brand:#ff7a59;--brand-soft:#ffe7df;--mint-soft:#dcf5ea;--mark:#ffe98a;--shadow:0 6px 22px rgba(60,45,30,.07);--display:"Jua","Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif;--body:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#1b1a20;--sheet:#26252d;--ink:#f1eff6;--muted:#a9a5b6;--soft:#3a3844;--brand:#ff9478;--brand-soft:#4a2a22;--mint-soft:#1d3f35;--mark:#6f6220;--shadow:0 6px 22px rgba(0,0,0,.3)}}
-:root[data-theme="dark"]{color-scheme:dark;--paper:#1b1a20;--sheet:#26252d;--ink:#f1eff6;--muted:#a9a5b6;--soft:#3a3844;--brand:#ff9478;--brand-soft:#4a2a22;--mint-soft:#1d3f35;--mark:#6f6220;--shadow:0 6px 22px rgba(0,0,0,.3)}
+:root{--paper:#faf7f2;--sheet:#ffffff;--ink:#2e2b3a;--muted:#7b7788;--soft:#ece6dc;--brand:#ff7a59;--brand-soft:#ffe7df;--mint-soft:#dcf5ea;--urgent:#d42a55;--urgent-soft:#ffe3ea;--mark:#ffe98a;--shadow:0 6px 22px rgba(60,45,30,.07);--display:"Jua","Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif;--body:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#1b1a20;--sheet:#26252d;--ink:#f1eff6;--muted:#a9a5b6;--soft:#3a3844;--brand:#ff9478;--brand-soft:#4a2a22;--mint-soft:#1d3f35;--urgent:#ff8fa8;--urgent-soft:#4a1f2b;--mark:#6f6220;--shadow:0 6px 22px rgba(0,0,0,.3)}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#1b1a20;--sheet:#26252d;--ink:#f1eff6;--muted:#a9a5b6;--soft:#3a3844;--brand:#ff9478;--brand-soft:#4a2a22;--mint-soft:#1d3f35;--urgent:#ff8fa8;--urgent-soft:#4a1f2b;--mark:#6f6220;--shadow:0 6px 22px rgba(0,0,0,.3)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;letter-spacing:-.01em;word-break:keep-all}
 h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
@@ -101,6 +101,8 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 .group b{display:block;font-family:var(--display);font-weight:400;font-size:1.15rem;color:var(--ink)}
 .newday{display:inline-block;background:var(--brand);color:#fff;font-weight:700;font-size:.76rem;padding:1px 9px;border-radius:999px;margin-right:4px}
 .tabs{flex-wrap:wrap}
+.flags{display:flex;flex-direction:column;align-items:flex-end;gap:8px;align-self:start}
+.soon{background:var(--urgent-soft);color:var(--urgent);font-weight:800;font-size:.78rem;padding:3px 11px;border-radius:999px;white-space:nowrap}
 .card.old{opacity:.72}
 .card.old .stamp{background:var(--soft);color:var(--muted);font-family:var(--body);font-size:.78rem;font-weight:700;transform:none}
 .empty{background:var(--sheet);border-radius:22px;padding:24px;color:var(--muted);box-shadow:var(--shadow)}
@@ -356,6 +358,11 @@ function endDate(t){
 }
 var NOW=new Date(),TODAY=NOW.getFullYear()*10000+(NOW.getMonth()+1)*100+NOW.getDate();
 function closed(r){var e=endDate(r[10]);return e>0&&e<TODAY}
+// 마감까지 남은 날. 마감일을 모르거나 이미 지났으면 -1
+function daysLeft(text){var e=endDate(text);if(!e||e<TODAY)return -1;
+  return Math.round((new Date(Math.floor(e/10000),Math.floor(e/100)%100-1,e%100)-new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()))/864e5)}
+var SOON=14; // 마감이 이 날수 안으로 남으면 '마감 임박'
+function soonTag(text){var n=daysLeft(text);return n<0||n>SOON?'':'<span class="soon">마감 임박 · '+(n===0?'오늘까지':'D-'+n)+'</span>'}
 /*END*/
 var $=function(id){return document.getElementById(id)};
 var DATA=[],META=null,BYID={},PAGE={},view='all',cat=-1,limit=30,saved=[];
@@ -416,7 +423,7 @@ function render(){
     }
     var url=PAGE[r[0]]?'s/'+r[0]+'.html':'d.html?id='+r[0]; // 자세한 내용은 우리 사이트 안에서 보여 준다
     return head+'<li class="card '+cls+'"><div><h3>'+'<a href="'+url+'">'+esc(r[2])+'</a>'+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
-      '<span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(old?'신청 마감':!m?'지금 조건과 달라요':m.s>=3?'내 조건에 맞아요':'받을 수도 있어요')+'</span>'+
+      '<div class="flags"><span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(old?'신청 마감':!m?'지금 조건과 달라요':m.s>=3?'내 조건에 맞아요':'받을 수도 있어요')+'</span>'+soonTag(r[10])+'</div>'+
       '<p class="meta">'+(x.d?'<span class="newday">'+(Math.floor(x.d/100)%100)+'월 '+(x.d%100)+'일 새로 등록</span> ':'')+'<b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
       (m&&m.why.length?'<ul class="why">'+m.why.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'')+
       '<div class="acts"><a class="go" href="'+url+'">신청 방법 보기</a>'+
@@ -460,7 +467,7 @@ function md(d){return (Math.floor(d/100)%100)+'월 '+(d%100)+'일'}
 function todayCard(x){
   var r=x.r,on=saved.indexOf(r[0])>=0,url=PAGE[r[0]]?'s/'+r[0]+'.html':'d.html?id='+r[0];
   return '<li class="card"><div><h3><a href="'+url+'">'+esc(r[2])+'</a></h3><p class="who">'+esc(r[3])+'</p></div>'+
-    '<span class="stamp '+(x.k==='new'?'hi':'chg')+'">'+(x.k==='new'?'새로 등록':'내용 바뀜')+'</span>'+
+    '<div class="flags"><span class="stamp '+(x.k==='new'?'hi':'chg')+'">'+(x.k==='new'?'새로 등록':'내용 바뀜')+'</span>'+soonTag(r[10])+'</div>'+
     '<p class="meta"><span class="newday">'+md(x.d)+'</span> <b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
     '<div class="acts"><a class="go" href="'+url+'">신청 방법 보기</a><button type="button" class="save" data-id="'+r[0]+'" aria-pressed="'+on+'">'+(on?'찜함':'찜')+'</button></div></li>';
 }
