@@ -163,13 +163,21 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 <style>
 .top{padding:22px 0 4px}
 .top .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.brandrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.today{border:0;cursor:pointer;font-family:var(--display);font-size:1.05rem;background:var(--brand);color:#fff;padding:7px 16px;border-radius:999px;box-shadow:0 6px 16px rgba(255,122,89,.3)}
+.today span{display:inline-block;min-width:1.5em;margin-left:4px;padding:0 6px;border-radius:999px;background:#fff;color:var(--brand);font-family:var(--body);font-weight:800;font-size:.82rem}
+.today span:empty{display:none}
+.today[aria-pressed=true]{background:var(--ink);box-shadow:none}
 .logo{font-family:var(--display);font-size:1.5rem;color:var(--ink);text-decoration:none}
 .source{font-size:.8rem;background:var(--sheet);padding:6px 14px;border-radius:999px;color:var(--muted);box-shadow:var(--shadow)}
 .source strong{color:var(--ink);font-weight:700}
 </style>
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#home"><mark>내 지원금</mark> 찾기</a>
+    <div class="brandrow">
+      <a class="logo" href="#home"><mark>내 지원금</mark> 찾기</a>
+      <button type="button" class="today" id="today" aria-pressed="false">오늘의 지원금 <span id="freshN"></span></button>
+    </div>
     <div class="source"><strong>정부 공개 데이터</strong> · <span id="updated">2026년 12월 8일</span> 기준 <span id="total">10,892</span>개</div>
   </div>
 </header>
@@ -264,7 +272,6 @@ main.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:2
       <h2 id="count" aria-live="polite">지원금 찾는 중…</h2>
       <div class="tabs">
         <button type="button" id="tab-all" aria-pressed="true">추천</button>
-        <button type="button" id="tab-fresh" aria-pressed="false">새 지원금 <span id="freshN"></span></button>
         <button type="button" id="tab-saved" aria-pressed="false">찜 <span id="savedN"></span></button>
       </div>
     </div>
@@ -347,11 +354,11 @@ function render(){
   rows.forEach(function(x){if(x.m&&x.m.s>=3)hi++});
   if(cat>=0)rows=rows.filter(function(x){return x.r[4]===cat});
   if(q)rows=rows.filter(function(x){return (x.r[2]+' '+x.r[3]+' '+x.r[5]).toLowerCase().indexOf(q)>=0});
-  $('count').innerHTML=view==='saved'?'찜한 지원금 <b>'+total+'</b>개':view==='fresh'?'새로 들어온 지원금 <b>'+total+'</b>개 <small>매일 새벽에 확인해요</small>':p.age<0?'만 나이부터 알려 주세요':'받아볼 만한 지원금 <b>'+total.toLocaleString()+'</b>개 <small>그중 내 조건에 맞는 것 '+hi.toLocaleString()+'개'+((cat>=0||q)?' · 지금 보는 건 '+rows.length.toLocaleString()+'개':'')+'</small>';
+  $('count').innerHTML=view==='saved'?'찜한 지원금 <b>'+total+'</b>개':view==='fresh'?'오늘의 지원금 <b>'+total+'</b>개 <small>최근에 새로 들어온 지원금이에요</small>':p.age<0?'만 나이부터 알려 주세요':'받아볼 만한 지원금 <b>'+total.toLocaleString()+'</b>개 <small>그중 내 조건에 맞는 것 '+hi.toLocaleString()+'개'+((cat>=0||q)?' · 지금 보는 건 '+rows.length.toLocaleString()+'개':'')+'</small>';
   $('savedN').textContent=saved.filter(function(id){return BYID[id]}).length||'';
   $('tab-all').setAttribute('aria-pressed',view==='all');
   $('tab-saved').setAttribute('aria-pressed',view==='saved');
-  $('tab-fresh').setAttribute('aria-pressed',view==='fresh');
+  $('today').setAttribute('aria-pressed',view==='fresh');
   $('freshN').textContent=fresh.length||'';
   if(!rows.length){
     $('list').innerHTML='<li class="empty">'+(view==='saved'?'아직 찜한 게 없어요. 마음에 드는 지원금에 찜을 눌러 보세요.':view==='fresh'?'요즘 새로 들어온 지원금이 없어요. 새 지원금이 등록되면 여기에 바로 보여 드릴게요.':'딱 맞는 게 안 보여요. 검색어나 분야를 지우거나 조건을 바꿔 보세요.')+'</li>';
@@ -407,7 +414,10 @@ $('list').addEventListener('click',function(e){
 $('more').addEventListener('click',function(){limit+=30;render()});
 $('tab-all').addEventListener('click',function(){view='all';limit=30;render()});
 $('tab-saved').addEventListener('click',function(){view='saved';limit=30;render()});
-$('tab-fresh').addEventListener('click',function(){view='fresh';limit=30;render()});
+$('today').addEventListener('click',function(){ // 맨 위 '오늘의 지원금' 버튼: 새로 들어온 지원금 목록으로 바꾸고 그 자리로 내려간다
+  view='fresh';limit=30;render();
+  var el=document.querySelector('.results');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});
+});
 $('reset').addEventListener('click',function(){
   $('form').querySelectorAll('input[type=checkbox]').forEach(function(el){el.checked=false});
   $('age').value='';$('inc').value='';$('sex').value='0';$('hh').value='1';$('sido').value='';fillGu();$('exampleTag').textContent='';keep();render();$('age').focus();
