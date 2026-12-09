@@ -162,12 +162,10 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 <div id="app" hidden>
 <style>
 .top{padding:22px 0 4px}
-.top .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
-.brandrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.navbtn{font-family:var(--display);font-size:1.15rem;text-decoration:none;color:var(--ink);background:var(--sheet);padding:8px 18px;border-radius:999px;box-shadow:var(--shadow)}
+.top .wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+.brandrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%;max-width:480px}
+.navbtn{font-family:var(--display);font-size:1.15rem;text-decoration:none;text-align:center;white-space:nowrap;color:var(--ink);background:var(--sheet);padding:11px 8px;border-radius:999px;box-shadow:var(--shadow)}
 .navbtn[aria-current=page]{background:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(255,122,89,.3)}
-.navbtn span{display:inline-block;min-width:1.5em;text-align:center;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--mark);color:#2e2b3a;font-family:var(--body);font-weight:800;font-size:.8rem}
-.navbtn span:empty{display:none}
 .logo{font-family:var(--display);font-size:1.5rem;color:var(--ink);text-decoration:none}
 .source{font-size:.8rem;background:var(--sheet);padding:6px 14px;border-radius:999px;color:var(--muted);box-shadow:var(--shadow)}
 .source strong{color:var(--ink);font-weight:700}
@@ -176,7 +174,7 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
   <div class="wrap">
     <nav class="brandrow" aria-label="화면 고르기">
       <a class="navbtn" id="nav-find" href="#find">내 지원금 찾기</a>
-      <a class="navbtn" id="nav-today" href="#today">오늘의 지원금 <span id="freshN"></span></a>
+      <a class="navbtn" id="nav-today" href="#today">오늘의 지원금</a>
     </nav>
     <div class="source"><strong>정부 공개 데이터</strong> · <span id="updated">2026년 12월 8일</span> 기준 <span id="total">10,892</span>개</div>
   </div>
@@ -379,7 +377,6 @@ function render(){
   $('savedN').textContent=saved.filter(function(id){return BYID[id]}).length||'';
   $('tab-all').setAttribute('aria-pressed',view==='all');
   $('tab-saved').setAttribute('aria-pressed',view==='saved');
-  $('freshN').textContent=fresh.length||'';
   if(!rows.length){
     $('list').innerHTML='<li class="empty">'+(view==='saved'?'아직 찜한 게 없어요. 마음에 드는 지원금에 찜을 눌러 보세요.':view==='fresh'?'요즘 새로 들어온 지원금이 없어요. 새 지원금이 등록되면 여기에 바로 보여 드릴게요.':'딱 맞는 게 안 보여요. 검색어나 분야를 지우거나 조건을 바꿔 보세요.')+'</li>';
     $('more').hidden=true;return;
