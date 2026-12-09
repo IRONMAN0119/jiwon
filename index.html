@@ -358,12 +358,12 @@ function render(){
       head=cls==='hi'?'<li class="group"><b>내 조건에 맞는 지원금 '+nHi.toLocaleString()+'개</b>고른 조건과 대상이 겹치는 것부터 보여 드려요</li>'
         :'<li class="group"><b>받을 수도 있는 지원금 '+(rows.length-nHi).toLocaleString()+'개</b>대상이 넓어서 나도 포함되는 지원금이에요</li>';
     }
-    var url='https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq='+r[1]+'&bnefType=all&svcId='+r[0];
-    return head+'<li class="card '+cls+'"><div><h3>'+(PAGE[r[0]]?'<a href="s/'+r[0]+'.html">'+esc(r[2])+'</a>':esc(r[2]))+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
+    var url=PAGE[r[0]]?'s/'+r[0]+'.html':'d.html?id='+r[0]; // 자세한 내용은 우리 사이트 안에서 보여 준다
+    return head+'<li class="card '+cls+'"><div><h3>'+'<a href="'+url+'">'+esc(r[2])+'</a>'+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
       '<span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(!m?'지금 조건과 달라요':m.s>=3?'내 조건에 맞아요':'받을 수도 있어요')+'</span>'+
       '<p class="meta"><b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
       (m&&m.why.length?'<ul class="why">'+m.why.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'')+
-      '<div class="acts"><a class="go" href="'+url+'" target="_blank" rel="noopener">신청하러 가기</a>'+
+      '<div class="acts"><a class="go" href="'+url+'">신청 방법 보기</a>'+
       '<button type="button" class="save" data-id="'+r[0]+'" aria-pressed="'+on+'">'+(on?'찜함':'찜')+'</button></div></li>';
   }).join('');
   $('more').hidden=rows.length<=limit;

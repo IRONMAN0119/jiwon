@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지원금 자세히 보기 | 내 지원금 찾기</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#ff7a59">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="s/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a href="./#find">내 지원금 찾기</a></div></header>
+<div class="wrap"><main id="main"><p class="lead">불러오는 중이에요…</p></main></div>
+<script>
+// 주소의 ?id= 로 받은 제도의 상세 내용을 d/NNN.json 에서 찾아 보여 준다 (묶음 번호 = crc32(id) % 128)
+function crc32(s){for(var c,crc=-1,i=0;i<s.length;i++){c=(crc^s.charCodeAt(i))&255;for(var k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1;crc=(crc>>>8)^c}return (crc^-1)>>>0}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var main=document.getElementById('main');
+function fail(msg){main.innerHTML='<h1>지원금을 찾지 못했어요</h1><p class="lead">'+msg+'</p><div class="cta"><a class="btn main" href="./#find">지원금 다시 찾아보기</a></div>'}
+var id=(new URLSearchParams(location.search).get('id')||'').replace(/[^0-9A-Za-z]/g,'');
+if(!id){fail('주소가 올바르지 않아요.')}
+else fetch('d/'+('00'+(crc32(id)%128)).slice(-3)+'.json').then(function(r){return r.json()}).then(function(b){
+  var v=b[id];if(!v){fail('없어졌거나 이름이 바뀐 제도일 수 있어요.');return}
+  document.title=v[0]+' | 내 지원금 찾기';
+  var facts=[['담당 기관',v[2]],['분야',v[3]],['지원 형태',v[4]],['신청 기한',v[5]],['신청 방법',v[6]],['접수 기관',v[7]],['문의',v[8]]];
+  var h='<h1>'+esc(v[0])+'</h1><p class="lead">'+esc(v[1])+'</p><dl class="facts">'+facts.filter(function(f){return f[1]}).map(function(f){return '<dt>'+f[0]+'</dt><dd>'+esc(f[1])+'</dd>'}).join('')+'</dl>';
+  [['누가 받을 수 있나요',v[9]],['선정 기준',v[10]],['무엇을 지원하나요',v[11]],['준비할 서류',v[12]]].forEach(function(s){if(s[1])h+='<section><h2>'+s[0]+'</h2><p class="text">'+esc(s[1])+'</p></section>'});
+  var gov=v[14]?'https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq='+v[14]+'&bnefType=all&svcId='+id:'https://www.gov.kr';
+  var site=/^https?:\/\//.test(v[13]||'')?v[13]:'';
+  h+='<div class="cta">'+(site?'<a class="btn main" href="'+esc(site)+'" rel="noopener">온라인 신청 사이트로 가기</a>':'')+'<a class="btn'+(site?'':' main')+'" href="'+esc(gov)+'" rel="noopener">정부24에서 보기</a><a class="btn" href="./#find">찾기 화면으로 돌아가기</a></div>';
+  h+='<p class="asof">휴대폰에서는 정부24 화면이 앱 설치를 요구할 수 있어요. 그럴 땐 위에 적힌 신청 방법과 접수 기관, 문의 전화를 이용하세요.</p>';
+  h+='<p class="note">행정안전부 「대한민국 공공서비스(혜택) 정보」 공개 데이터를 옮긴 내용입니다. 자격과 금액, 신청 기간은 바뀔 수 있으니 신청 전에 담당 기관에서 꼭 확인하세요. 이 사이트는 정부 기관이 아닙니다. <a href="about.html">사이트 소개</a> · <a href="privacy.html">개인정보처리방침</a></p>';
+  main.innerHTML=h;
+}).catch(function(){fail('잠시 뒤에 다시 시도해 주세요.')});
+</script>
+</body>
+</html>

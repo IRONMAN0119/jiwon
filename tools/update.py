@@ -4,7 +4,7 @@
   SERVICE_KEY=발급받은키 python3 tools/update.py            # API에서 새로 받기
   python3 tools/update.py --from-dir 내려받은폴더            # 이미 받아 둔 JSON으로 만들기
 """
-import collections, datetime, glob, html, importlib.util, json, os, re, sys, time, urllib.parse, urllib.request
+import collections, datetime, glob, html, importlib.util, json, os, re, sys, time, urllib.parse, urllib.request, zlib
 
 BASE = "https://api.odcloud.kr/api/gov24/v3/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -198,6 +198,46 @@ def body_text(s):
     return re.sub(r"\n{3,}", "\n\n", s).strip()
 
 
+CHUNKS = 128  # 제도 상세 내용을 나눠 담는 파일 수 (d/000.json ~ d/127.json)
+
+
+def chunk_of(sid):
+    return zlib.crc32(sid.encode("utf-8")) % CHUNKS
+
+
+def apply_url(detail):
+    """정부24 상세 자료에 적힌 온라인 신청 사이트 주소. 없거나 이상하면 빈 문자열."""
+    u = ((detail or {}).get("온라인신청사이트URL") or "").strip()
+    u = u.split()[0] if u else ""
+    if u.startswith("www."):
+        u = "https://" + u
+    return u if re.match(r"^https?://[^\s\"'<>]+$", u) else ""
+
+
+def write_chunks(S, D):
+    """맞춤 결과에서 바로 보여 줄 제도 상세 내용을 d/ 아래에 나눠 저장한다. 조회수처럼 매일 바뀌는 값은 넣지 않는다."""
+    out = os.path.join(ROOT, "d")
+    os.makedirs(out, exist_ok=True)
+    buckets = [dict() for _ in range(CHUNKS)]
+    seq = re.compile(r"svcSeq=(\d+)")
+    for r in S:
+        sid = r["서비스ID"]
+        d = D.get(sid) or {}
+        m = seq.search(r.get("상세조회URL") or "")
+        target, rule = body_text(r["지원대상"]), body_text(r["선정기준"])
+        buckets[chunk_of(sid)][sid] = [
+            clean(r["서비스명"], 80), body_text(r["서비스목적요약"]), r["소관기관명"] or "", r["서비스분야"] or "", r["지원유형"] or "",
+            clean(r["신청기한"], 200), clean(r["신청방법"], 200), clean(r["접수기관"], 200), clean(r["전화문의"], 200),
+            target, "" if rule in ("", target, "지원대상과 동일") else rule, body_text(r["지원내용"]),
+            body_text(d.get("구비서류")), apply_url(d), int(m.group(1)) if m else 0,
+        ]
+    for i, b in enumerate(buckets):
+        f = os.path.join(out, f"{i:03d}.json")
+        new = json.dumps(b, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        if not os.path.exists(f) or open(f, encoding="utf-8").read() != new:
+            open(f, "w", encoding="utf-8").write(new)
+
+
 def load_guides():
     f = os.path.join(ROOT, "tools", "guides.py")
     if not os.path.exists(f):
@@ -232,8 +272,7 @@ def write_guides(by_id):
             else:
                 body = '<ul class="bul">' + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>"
             p.append(f"<section><h2>{e(h2)}</h2>{body}</section>\n")
-        gov = r.get("상세조회URL") or "https://www.gov.kr"
-        p.append(f'<div class="cta"><a class="btn main" href="{e(gov)}" rel="noopener">신청하러 가기 (정부24)</a><a class="btn" href="../s/{g["id"]}.html">정부 원문 보기</a><a class="btn" href="../#find">나한테 맞는 지원금 찾기</a></div>\n')
+        p.append(f'<div class="cta"><a class="btn main" href="../s/{g["id"]}.html">신청 방법 자세히 보기</a><a class="btn" href="../#find">나한테 맞는 지원금 찾기</a></div>\n')
         others = [x for x in guides if x is not g]
         if others:
             p.append('<section><h2>다른 지원금도 쉽게 보기</h2><ul class="links">' + "".join(f'<li><a href="{x["slug"]}.html">{e(x["title"])}</a></li>' for x in others) + "</ul></section>\n")
@@ -252,7 +291,7 @@ def write_guides(by_id):
     return {g["id"]: (g["slug"], g["title"]) for g in guides}
 
 
-def write_pages(S, fields_of, updated, guides):
+def write_pages(S, fields_of, updated, guides, D):
     """조회수 상위 제도마다 검색에 걸리는 안내 페이지를 만든다. 만든 제도 ID 목록을 돌려준다."""
     out = os.path.join(ROOT, "s")
     os.makedirs(out, exist_ok=True)
@@ -287,7 +326,13 @@ def write_pages(S, fields_of, updated, guides):
             if text:
                 p.append(f"<section><h2>{head}</h2><p class=\"text\">{e(text)}</p></section>\n")
         gov = r.get("상세조회URL") or "https://www.gov.kr"
-        p.append(f'<div class="cta"><a class="btn main" href="{e(gov)}" rel="noopener">신청하러 가기 (정부24)</a><a class="btn" href="../#find">나한테 맞는 지원금 찾기</a></div>\n')
+        det = D.get(i) or {}
+        docs = body_text(det.get("구비서류"))
+        if docs:
+            p.append(f'<section><h2>준비할 서류</h2><p class="text">{e(docs)}</p></section>\n')
+        site = apply_url(det)
+        btns = (f'<a class="btn main" href="{e(site)}" rel="noopener">온라인 신청 사이트로 가기</a>' if site else "") + f'<a class="btn{"" if site else " main"}" href="{e(gov)}" rel="noopener">정부24에서 보기</a><a class="btn" href="../#find">나한테 맞는 지원금 찾기</a>'
+        p.append(f'<div class="cta">{btns}</div>\n<p class="asof">휴대폰에서는 정부24 화면이 앱 설치를 요구할 수 있어요. 그럴 땐 위에 적힌 신청 방법과 접수 기관, 문의 전화를 이용하세요.</p>\n')
         near = [x for x in by_field[r["서비스분야"] or "기타"] if x["서비스ID"] != i][:6]
         if near:
             p.append(f"<section><h2>{e(r['서비스분야'] or '기타')} 분야에서 많이 찾는 제도</h2><ul class=\"links\">" + "".join(f'<li><a href="{x["서비스ID"]}.html">{e(clean(x["서비스명"], 60))}</a> · {e(x["소관기관명"] or "")}</li>' for x in near) + "</ul></section>\n")
@@ -321,11 +366,17 @@ def main():
     if "--from-dir" in sys.argv:
         d = sys.argv[sys.argv.index("--from-dir") + 1]
         S, C = from_dir(d, "serviceList"), from_dir(d, "supportConditions")
+        D = {x["서비스ID"]: x for x in from_dir(d, "serviceDetail") if x.get("서비스ID")}
     else:
         key = os.environ.get("SERVICE_KEY", "").strip()
         if not key:
             sys.exit("SERVICE_KEY 환경변수에 인증키를 넣어 주세요.")
         S, C = fetch("serviceList", key), fetch("supportConditions", key)
+        try:  # 구비서류와 온라인 신청 주소. 못 받아도 나머지는 그대로 만든다
+            D = {d["서비스ID"]: d for d in fetch("serviceDetail", key) if d.get("서비스ID")}
+        except SystemExit as err:
+            print(f"상세 자료를 받지 못해 건너뜁니다: {err}")
+            D = {}
     if len(S) < MIN_ROWS or len(C) < MIN_ROWS:
         sys.exit(f"받은 건수가 너무 적습니다(목록 {len(S)}, 조건 {len(C)}). 기존 파일을 그대로 둡니다.")
     lines, meta = build(S, C)
@@ -336,7 +387,10 @@ def main():
     kst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     meta["updated"] = prev if (same and prev) else f"{kst.year}년 {kst.month}월 {kst.day}일"
     guides = write_guides({r["서비스ID"]: r for r in S})
-    meta["pages"] = write_pages(S, meta["fields"], meta["updated"], guides)
+    meta["pages"] = write_pages(S, meta["fields"], meta["updated"], guides, D)
+    meta["chunks"] = CHUNKS
+    write_chunks(S, D)
+    print(f"상세 자료 {len(D)}건을 반영했습니다.")
     open(data_path, "w", encoding="utf-8").write(body)
     json.dump(meta, open(meta_path, "w", encoding="utf-8"), ensure_ascii=False)
     print(f"제도 {len(lines)}건, 안내 페이지 {len(meta['pages'])}개를 만들었습니다." + (" (데이터 변화 없음)" if same else ""))
