@@ -21,6 +21,20 @@
 <script>
 // 주소의 ?id= 로 받은 제도의 상세 내용을 d/NNN.json 에서 찾아 보여 준다 (묶음 번호 = crc32(id) % 128)
 function crc32(s){for(var c,crc=-1,i=0;i<s.length;i++){c=(crc^s.charCodeAt(i))&255;for(var k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1;crc=(crc>>>8)^c}return (crc^-1)>>>0}
+// 신청 기한 글에서 마감일을 읽는다. '~' 뒤에 날짜가 있을 때만 믿고, 상시·매년처럼 애매하면 0(모름)을 돌려준다
+function endDate(t){
+  if(!t||/상시|매년|수시|연중|이내|이후|별도|상이|…$/.test(t))return 0;
+  var k=t.lastIndexOf('~');if(k<0)return 0;
+  var re=/(?:(20\d{2})\s*[.\-\/년]\s*)?(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/g,m,y=0,prev=0,last=0;
+  while((m=re.exec(t))){
+    if(m[1])y=+m[1];
+    var mo=+m[2],d=+m[3];if(!y||mo<1||mo>12||d<1||d>31)continue;
+    var v=y*10000+mo*100+d;if(!m[1]&&v<prev)v+=10000; // 해를 넘기는 기간 (12월~1월)
+    prev=v;if(m.index>k&&v>last)last=v;
+  }
+  return last;
+}
+var NOW=new Date(),TODAY=NOW.getFullYear()*10000+(NOW.getMonth()+1)*100+NOW.getDate();
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var main=document.getElementById('main');
 function fail(msg){main.innerHTML='<h1>지원금을 찾지 못했어요</h1><p class="lead">'+msg+'</p><div class="cta"><a class="btn main" href="./#find">지원금 다시 찾아보기</a></div>'}
@@ -30,7 +44,8 @@ else fetch('d/'+('00'+(crc32(id)%128)).slice(-3)+'.json').then(function(r){retur
   var v=b[id];if(!v){fail('없어졌거나 이름이 바뀐 제도일 수 있어요.');return}
   document.title=v[0]+' | 내 지원금 찾기';
   var facts=[['담당 기관',v[2]],['분야',v[3]],['지원 형태',v[4]],['신청 기한',v[5]],['신청 방법',v[6]],['접수 기관',v[7]],['문의',v[8]]];
-  var h='<h1>'+esc(v[0])+'</h1><p class="lead">'+esc(v[1])+'</p><dl class="facts">'+facts.filter(function(f){return f[1]}).map(function(f){return '<dt>'+f[0]+'</dt><dd>'+esc(f[1])+'</dd>'}).join('')+'</dl>';
+  var e=endDate(v[5]),gone=e>0&&e<TODAY;
+  var h='<h1>'+esc(v[0])+'</h1><p class="lead">'+esc(v[1])+'</p>'+(gone?'<p class="easy">이번 신청 기간은 지났어요. 다음 신청 기간에 다시 열릴 수 있으니 담당 기관 공지를 확인해 보세요.</p>':'')+'<dl class="facts">'+facts.filter(function(f){return f[1]}).map(function(f){return '<dt>'+f[0]+'</dt><dd>'+esc(f[1])+'</dd>'}).join('')+'</dl>';
   [['누가 받을 수 있나요',v[9]],['선정 기준',v[10]],['무엇을 지원하나요',v[11]],['준비할 서류',v[12]]].forEach(function(s){if(s[1])h+='<section><h2>'+s[0]+'</h2><p class="text">'+esc(s[1])+'</p></section>'});
   var gov='https://www.gov.kr/portal/rcvfvrSvc/dtlEx/'+id; // 휴대폰에서도 앱 없이 열리는 정부24 주소
   var site=/^https?:\/\//.test(v[13]||'')?v[13]:'';

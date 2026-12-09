@@ -223,6 +223,32 @@ def phone_of(text):
     return m.group(1) if m else ""
 
 
+DATE = re.compile(r"(?:(20\d{2})\s*[.\-/년]\s*)?(\d{1,2})\s*[.\-/월]\s*(\d{1,2})")
+
+
+def end_date(t):
+    """신청 기한 글에서 마감일(YYYYMMDD)을 읽는다. index.html 의 endDate 와 같은 규칙. 모르면 0."""
+    if not t or re.search("상시|매년|수시|연중|이내|이후|별도|상이|…$", t):
+        return 0
+    k = t.rfind("~")
+    if k < 0:
+        return 0
+    y = prev = last = 0
+    for m in DATE.finditer(t):
+        if m.group(1):
+            y = int(m.group(1))
+        mo, d = int(m.group(2)), int(m.group(3))
+        if not y or not (1 <= mo <= 12) or not (1 <= d <= 31):
+            continue
+        v = y * 10000 + mo * 100 + d
+        if not m.group(1) and v < prev:
+            v += 10000
+        prev = v
+        if m.start() > k:
+            last = max(last, v)
+    return last
+
+
 def write_chunks(S, D):
     """맞춤 결과에서 바로 보여 줄 제도 상세 내용을 d/ 아래에 나눠 저장한다. 조회수처럼 매일 바뀌는 값은 넣지 않는다."""
     out = os.path.join(ROOT, "d")
@@ -342,7 +368,7 @@ def write_guides(by_id):
     return {g["id"]: (g["slug"], g["title"]) for g in guides}
 
 
-def write_pages(S, fields_of, updated, guides, D):
+def write_pages(S, fields_of, updated, guides, D, today):
     """조회수 상위 제도마다 검색에 걸리는 안내 페이지를 만든다. 만든 제도 ID 목록을 돌려준다."""
     out = os.path.join(ROOT, "s")
     os.makedirs(out, exist_ok=True)
@@ -368,6 +394,9 @@ def write_pages(S, fields_of, updated, guides, D):
         url = f"{SITE}s/{i}.html"
         p = [HEAD.format(title=e(title), desc=e(desc), url=e(url))]
         p.append(f"<h1>{e(name)}</h1>\n<p class=\"lead\">{e(body_text(r['서비스목적요약']))}</p>\n")
+        end = end_date(clean(r["신청기한"], 200))
+        if 0 < end < today:
+            p.append('<p class="easy">이번 신청 기간은 지났어요. 다음 신청 기간에 다시 열릴 수 있으니 담당 기관 공지를 확인해 보세요.</p>\n')
         if i in guides:
             p.append(f'<p class="easy">정부 설명이 어렵다면 <a href="../guide/{guides[i][0]}.html">쉬운 말로 풀어 쓴 안내</a>를 먼저 보세요.</p>\n')
         facts = [("담당 기관", r["소관기관명"]), ("분야", r["서비스분야"]), ("지원 형태", r["지원유형"]), ("신청 기한", r["신청기한"]), ("신청 방법", r["신청방법"]), ("접수 기관", r["접수기관"]), ("문의", r["전화문의"])]
@@ -443,7 +472,7 @@ def main():
     kst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     meta["updated"] = prev if (same and prev) else f"{kst.year}년 {kst.month}월 {kst.day}일"
     guides = write_guides({r["서비스ID"]: r for r in S})
-    meta["pages"] = write_pages(S, meta["fields"], meta["updated"], guides, D)
+    meta["pages"] = write_pages(S, meta["fields"], meta["updated"], guides, D, kst.year * 10000 + kst.month * 100 + kst.day)
     meta["chunks"] = CHUNKS
     meta["fresh"] = track_fresh(S, kst.year * 10000 + kst.month * 100 + kst.day)
     meta["changed"] = recent_changes(S, kst.year * 10000 + kst.month * 100 + kst.day, {f[0] for f in meta["fresh"]})

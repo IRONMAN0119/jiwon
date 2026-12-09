@@ -101,6 +101,8 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 .group b{display:block;font-family:var(--display);font-weight:400;font-size:1.15rem;color:var(--ink)}
 .newday{display:inline-block;background:var(--brand);color:#fff;font-weight:700;font-size:.76rem;padding:1px 9px;border-radius:999px;margin-right:4px}
 .tabs{flex-wrap:wrap}
+.card.old{opacity:.72}
+.card.old .stamp{background:var(--soft);color:var(--muted);font-family:var(--body);font-size:.78rem;font-weight:700;transform:none}
 .empty{background:var(--sheet);border-radius:22px;padding:24px;color:var(--muted);box-shadow:var(--shadow)}
 .more{align-self:center;padding:11px 26px}
 .foot{font-size:.82rem;color:var(--muted);padding-top:14px;max-width:65ch}
@@ -295,7 +297,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:2
 <section class="wrap todayview" id="todayView" hidden>
   <div>
     <h2><mark>오늘의 지원금</mark></h2>
-    <p class="lead">새로 들어온 지원금(최근 45일)과 내용이 바뀐 지원금(최근 7일)을 지역별로 모았어요. 매일 새벽에 새로 확인해요.</p>
+    <p class="lead">새로 들어온 지원금(최근 45일)과 내용이 바뀐 지원금(최근 7일)을 지역별로 모았어요. 신청 기간이 지난 것은 빼고 보여 드려요.</p>
   </div>
   <div class="regions" id="regions" role="group" aria-label="지역 고르기"></div>
   <ul class="list" id="todayList"><li class="empty">위에서 지역을 골라 주세요.</li></ul>
@@ -339,6 +341,21 @@ function match(r,p){
   if(r[6]===2){s+=2;why.push('우리 동네 제도')}else if(r[6]===1){s+=1;why.push('우리 시·도 제도')}
   return {s:s,why:why};
 }
+// 신청 기한 글에서 마감일을 읽는다. '~' 뒤에 날짜가 있을 때만 믿고, 상시·매년처럼 애매하면 0(모름)을 돌려준다
+function endDate(t){
+  if(!t||/상시|매년|수시|연중|이내|이후|별도|상이|…$/.test(t))return 0;
+  var k=t.lastIndexOf('~');if(k<0)return 0;
+  var re=/(?:(20\d{2})\s*[.\-\/년]\s*)?(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/g,m,y=0,prev=0,last=0;
+  while((m=re.exec(t))){
+    if(m[1])y=+m[1];
+    var mo=+m[2],d=+m[3];if(!y||mo<1||mo>12||d<1||d>31)continue;
+    var v=y*10000+mo*100+d;if(!m[1]&&v<prev)v+=10000; // 해를 넘기는 기간 (12월~1월)
+    prev=v;if(m.index>k&&v>last)last=v;
+  }
+  return last;
+}
+var NOW=new Date(),TODAY=NOW.getFullYear()*10000+(NOW.getMonth()+1)*100+NOW.getDate();
+function closed(r){var e=endDate(r[10]);return e>0&&e<TODAY}
 /*END*/
 var $=function(id){return document.getElementById(id)};
 var DATA=[],META=null,BYID={},PAGE={},view='all',cat=-1,limit=30,saved=[];
@@ -366,11 +383,11 @@ function render(){
     fresh.forEach(function(f){var r=BYID[f[0]];rows.push({r:r,m:p.age>=0?match(r,p):null,d:f[1]})});
     rows.sort(function(a,b){return (b.m?1:0)-(a.m?1:0)||b.d-a.d});
   }else if(p.age>=0){
-    for(var i=0;i<DATA.length;i++){var r=DATA[i],m=match(r,p);if(m)rows.push({r:r,m:m})}
-    rows.sort(function(a,b){return b.m.s-a.m.s||b.r[12]-a.r[12]});
+    for(var i=0;i<DATA.length;i++){var r=DATA[i],m=match(r,p);if(m)rows.push({r:r,m:m,x:closed(r)?1:0})}
+    rows.sort(function(a,b){return a.x-b.x||b.m.s-a.m.s||b.r[12]-a.r[12]}); // 신청이 끝난 것은 맨 뒤로
   }
-  var total=rows.length, hi=0;
-  rows.forEach(function(x){if(x.m&&x.m.s>=3)hi++});
+  var total=0, hi=0;
+  rows.forEach(function(x){if(!x.x){total++;if(x.m&&x.m.s>=3)hi++}});
   if(cat>=0)rows=rows.filter(function(x){return x.r[4]===cat});
   if(q)rows=rows.filter(function(x){return (x.r[2]+' '+x.r[3]+' '+x.r[5]).toLowerCase().indexOf(q)>=0});
   $('count').innerHTML=view==='saved'?'찜한 지원금 <b>'+total+'</b>개':view==='fresh'?'오늘의 지원금 <b>'+total+'</b>개 <small>최근에 새로 들어온 지원금이에요</small>':p.age<0?'만 나이부터 알려 주세요':'받아볼 만한 지원금 <b>'+total.toLocaleString()+'</b>개 <small>그중 내 조건에 맞는 것 '+hi.toLocaleString()+'개'+((cat>=0||q)?' · 지금 보는 건 '+rows.length.toLocaleString()+'개':'')+'</small>';
@@ -381,10 +398,10 @@ function render(){
     $('list').innerHTML='<li class="empty">'+(view==='saved'?'아직 찜한 게 없어요. 마음에 드는 지원금에 찜을 눌러 보세요.':view==='fresh'?'요즘 새로 들어온 지원금이 없어요. 새 지원금이 등록되면 여기에 바로 보여 드릴게요.':'딱 맞는 게 안 보여요. 검색어나 분야를 지우거나 조건을 바꿔 보세요.')+'</li>';
     $('more').hidden=true;return;
   }
-  var nHi=0;rows.forEach(function(x){if(x.m&&x.m.s>=3)nHi++});
+  var nHi=0,nOld=0;rows.forEach(function(x){if(x.x)nOld++;else if(x.m&&x.m.s>=3)nHi++});
   var prev='';
   $('list').innerHTML=rows.slice(0,limit).map(function(x){
-    var r=x.r,m=x.m,cls=!m?'':m.s>=3?'hi':'mid',on=saved.indexOf(r[0])>=0;
+    var r=x.r,m=x.m,old=x.x||(view!=='all'&&closed(r)),cls=old?'old':!m?'':m.s>=3?'hi':'mid',on=saved.indexOf(r[0])>=0;
     var head='';
     if(view==='fresh'){
       var key=m?'y':'n';
@@ -394,11 +411,12 @@ function render(){
     }else if(view==='all'&&cls!==prev){ // 묶음이 바뀌는 자리에 설명 한 줄
       prev=cls;
       head=cls==='hi'?'<li class="group"><b>내 조건에 맞는 지원금 '+nHi.toLocaleString()+'개</b>고른 조건과 대상이 겹치는 것부터 보여 드려요</li>'
-        :'<li class="group"><b>받을 수도 있는 지원금 '+(rows.length-nHi).toLocaleString()+'개</b>대상이 넓어서 나도 포함되는 지원금이에요</li>';
+        :cls==='old'?'<li class="group"><b>신청 기간이 지난 지원금 '+nOld.toLocaleString()+'개</b>이번 신청은 끝났어요. 다음 신청 기간에 다시 열릴 수 있어요</li>'
+        :'<li class="group"><b>받을 수도 있는 지원금 '+(rows.length-nHi-nOld).toLocaleString()+'개</b>대상이 넓어서 나도 포함되는 지원금이에요</li>';
     }
     var url=PAGE[r[0]]?'s/'+r[0]+'.html':'d.html?id='+r[0]; // 자세한 내용은 우리 사이트 안에서 보여 준다
     return head+'<li class="card '+cls+'"><div><h3>'+'<a href="'+url+'">'+esc(r[2])+'</a>'+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
-      '<span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(!m?'지금 조건과 달라요':m.s>=3?'내 조건에 맞아요':'받을 수도 있어요')+'</span>'+
+      '<span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(old?'신청 마감':!m?'지금 조건과 달라요':m.s>=3?'내 조건에 맞아요':'받을 수도 있어요')+'</span>'+
       '<p class="meta">'+(x.d?'<span class="newday">'+(Math.floor(x.d/100)%100)+'월 '+(x.d%100)+'일 새로 등록</span> ':'')+'<b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
       (m&&m.why.length?'<ul class="why">'+m.why.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'')+
       '<div class="acts"><a class="go" href="'+url+'">신청 방법 보기</a>'+
@@ -449,8 +467,8 @@ function todayCard(x){
 function renderToday(){
   if(!META)return;
   var items=[];
-  (META.fresh||[]).forEach(function(f){var r=BYID[f[0]];if(r&&r[6]!==3)items.push({r:r,d:f[1],k:'new'})});
-  (META.changed||[]).forEach(function(f){var r=BYID[f[0]];if(r&&r[6]!==3)items.push({r:r,d:f[1],k:'chg'})});
+  (META.fresh||[]).forEach(function(f){var r=BYID[f[0]];if(r&&r[6]!==3&&!closed(r))items.push({r:r,d:f[1],k:'new'})});
+  (META.changed||[]).forEach(function(f){var r=BYID[f[0]];if(r&&r[6]!==3&&!closed(r))items.push({r:r,d:f[1],k:'chg'})});
   function regOf(r){return r[6]===0?'n':String(r[7])}
   var count={};items.forEach(function(x){var k=regOf(x.r);count[k]=(count[k]||0)+1});
   var btn=function(key,label){return '<button type="button" data-reg="'+key+'" aria-pressed="'+(todayReg===key)+'">'+esc(label)+'<small>'+(count[key]||0)+'개</small></button>'};
