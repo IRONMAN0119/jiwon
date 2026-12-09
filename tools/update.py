@@ -87,13 +87,16 @@ def build(S, C):
             hit = [b for b in uniq if b in org] or [b for b in uniq if b[-1] in "시군" and len(b) >= 3 and b[:-1] in org]
             full = [s for s in sidos if s in org]
             sh = [v for k, v in short.items() if k in org]
-            if full:
-                level, sido = 1, sidos.index(full[0])
-            elif hit:
+            if hit:
                 b = max(hit, key=len)
                 level, sido, gu = 2, sidos.index(uniq[b]), b
-            elif sh:
-                level, sido = 1, sidos.index(sh[0])
+            elif full or sh:
+                name = (full or sh)[0]
+                level, sido = 1, sidos.index(name)
+                # 이름에 그 시·도의 구·군이 들어 있으면 동네 기관으로 본다 (예: ○○광역시 △△구 시설관리공단)
+                local = [g for g, owners in sgg.items() if name in owners and g in org]
+                if local:
+                    level, gu = 2, max(local, key=len)
             else:
                 level = 3
         u = r["사용자구분"] or ""
