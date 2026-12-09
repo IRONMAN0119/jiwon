@@ -99,6 +99,8 @@ try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&
 .stamp.mid{background:var(--paper);color:var(--muted);font-family:var(--body);font-size:.78rem;font-weight:600}
 .group{font-size:.88rem;color:var(--muted);margin-top:8px}
 .group b{display:block;font-family:var(--display);font-weight:400;font-size:1.15rem;color:var(--ink)}
+.newday{display:inline-block;background:var(--brand);color:#fff;font-weight:700;font-size:.76rem;padding:1px 9px;border-radius:999px;margin-right:4px}
+.tabs{flex-wrap:wrap}
 .empty{background:var(--sheet);border-radius:22px;padding:24px;color:var(--muted);box-shadow:var(--shadow)}
 .more{align-self:center;padding:11px 26px}
 .foot{font-size:.82rem;color:var(--muted);padding-top:14px;max-width:65ch}
@@ -262,6 +264,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:2
       <h2 id="count" aria-live="polite">지원금 찾는 중…</h2>
       <div class="tabs">
         <button type="button" id="tab-all" aria-pressed="true">추천</button>
+        <button type="button" id="tab-fresh" aria-pressed="false">새 지원금 <span id="freshN"></span></button>
         <button type="button" id="tab-saved" aria-pressed="false">찜 <span id="savedN"></span></button>
       </div>
     </div>
@@ -330,8 +333,12 @@ function fillGu(){
 function render(){
   if(!META)return;
   var p=profile(), q=$('q').value.trim().toLowerCase(), rows=[];
+  var fresh=(META.fresh||[]).filter(function(f){return BYID[f[0]]});
   if(view==='saved'){
     saved.forEach(function(id){var r=BYID[id];if(r)rows.push({r:r,m:match(r,p)})});
+  }else if(view==='fresh'){ // 새로 들어온 지원금: 내 조건에 맞는 것을 앞에, 그 안에서는 최근 순
+    fresh.forEach(function(f){var r=BYID[f[0]];rows.push({r:r,m:p.age>=0?match(r,p):null,d:f[1]})});
+    rows.sort(function(a,b){return (b.m?1:0)-(a.m?1:0)||b.d-a.d});
   }else if(p.age>=0){
     for(var i=0;i<DATA.length;i++){var r=DATA[i],m=match(r,p);if(m)rows.push({r:r,m:m})}
     rows.sort(function(a,b){return b.m.s-a.m.s||b.r[12]-a.r[12]});
@@ -340,12 +347,14 @@ function render(){
   rows.forEach(function(x){if(x.m&&x.m.s>=3)hi++});
   if(cat>=0)rows=rows.filter(function(x){return x.r[4]===cat});
   if(q)rows=rows.filter(function(x){return (x.r[2]+' '+x.r[3]+' '+x.r[5]).toLowerCase().indexOf(q)>=0});
-  $('count').innerHTML=view==='saved'?'찜한 지원금 <b>'+total+'</b>개':p.age<0?'만 나이부터 알려 주세요':'받아볼 만한 지원금 <b>'+total.toLocaleString()+'</b>개 <small>그중 내 조건에 맞는 것 '+hi.toLocaleString()+'개'+((cat>=0||q)?' · 지금 보는 건 '+rows.length.toLocaleString()+'개':'')+'</small>';
+  $('count').innerHTML=view==='saved'?'찜한 지원금 <b>'+total+'</b>개':view==='fresh'?'새로 들어온 지원금 <b>'+total+'</b>개 <small>매일 새벽에 확인해요</small>':p.age<0?'만 나이부터 알려 주세요':'받아볼 만한 지원금 <b>'+total.toLocaleString()+'</b>개 <small>그중 내 조건에 맞는 것 '+hi.toLocaleString()+'개'+((cat>=0||q)?' · 지금 보는 건 '+rows.length.toLocaleString()+'개':'')+'</small>';
   $('savedN').textContent=saved.filter(function(id){return BYID[id]}).length||'';
   $('tab-all').setAttribute('aria-pressed',view==='all');
   $('tab-saved').setAttribute('aria-pressed',view==='saved');
+  $('tab-fresh').setAttribute('aria-pressed',view==='fresh');
+  $('freshN').textContent=fresh.length||'';
   if(!rows.length){
-    $('list').innerHTML='<li class="empty">'+(view==='saved'?'아직 찜한 게 없어요. 마음에 드는 지원금에 찜을 눌러 보세요.':'딱 맞는 게 안 보여요. 검색어나 분야를 지우거나 조건을 바꿔 보세요.')+'</li>';
+    $('list').innerHTML='<li class="empty">'+(view==='saved'?'아직 찜한 게 없어요. 마음에 드는 지원금에 찜을 눌러 보세요.':view==='fresh'?'요즘 새로 들어온 지원금이 없어요. 새 지원금이 등록되면 여기에 바로 보여 드릴게요.':'딱 맞는 게 안 보여요. 검색어나 분야를 지우거나 조건을 바꿔 보세요.')+'</li>';
     $('more').hidden=true;return;
   }
   var nHi=0;rows.forEach(function(x){if(x.m&&x.m.s>=3)nHi++});
@@ -353,7 +362,12 @@ function render(){
   $('list').innerHTML=rows.slice(0,limit).map(function(x){
     var r=x.r,m=x.m,cls=!m?'':m.s>=3?'hi':'mid',on=saved.indexOf(r[0])>=0;
     var head='';
-    if(view==='all'&&cls!==prev){ // 묶음이 바뀌는 자리에 설명 한 줄
+    if(view==='fresh'){
+      var key=m?'y':'n';
+      if(key!==prev){prev=key;var nY=0;rows.forEach(function(z){if(z.m)nY++});
+        head=m?'<li class="group"><b>내가 받을 수도 있는 새 지원금 '+nY+'개</b>고른 조건과 지역에 맞는 것이에요</li>'
+          :'<li class="group"><b>그 밖의 새 지원금 '+(rows.length-nY)+'개</b>다른 지역이거나 조건이 다른 지원금이에요</li>';}
+    }else if(view==='all'&&cls!==prev){ // 묶음이 바뀌는 자리에 설명 한 줄
       prev=cls;
       head=cls==='hi'?'<li class="group"><b>내 조건에 맞는 지원금 '+nHi.toLocaleString()+'개</b>고른 조건과 대상이 겹치는 것부터 보여 드려요</li>'
         :'<li class="group"><b>받을 수도 있는 지원금 '+(rows.length-nHi).toLocaleString()+'개</b>대상이 넓어서 나도 포함되는 지원금이에요</li>';
@@ -361,7 +375,7 @@ function render(){
     var url=PAGE[r[0]]?'s/'+r[0]+'.html':'d.html?id='+r[0]; // 자세한 내용은 우리 사이트 안에서 보여 준다
     return head+'<li class="card '+cls+'"><div><h3>'+'<a href="'+url+'">'+esc(r[2])+'</a>'+'</h3><p class="who">'+esc(r[3])+'</p></div>'+
       '<span class="stamp '+(cls==='hi'?'hi':'mid')+'">'+(!m?'지금 조건과 달라요':m.s>=3?'내 조건에 맞아요':'받을 수도 있어요')+'</span>'+
-      '<p class="meta"><b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
+      '<p class="meta">'+(x.d?'<span class="newday">'+(Math.floor(x.d/100)%100)+'월 '+(x.d%100)+'일 새로 등록</span> ':'')+'<b>'+esc(r[5])+'</b> · '+esc(META.fields[r[4]])+(r[9]?' · '+esc(r[9]):'')+(r[10]?' · 신청 '+esc(r[10]):'')+'</p>'+
       (m&&m.why.length?'<ul class="why">'+m.why.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'')+
       '<div class="acts"><a class="go" href="'+url+'">신청 방법 보기</a>'+
       '<button type="button" class="save" data-id="'+r[0]+'" aria-pressed="'+on+'">'+(on?'찜함':'찜')+'</button></div></li>';
@@ -393,6 +407,7 @@ $('list').addEventListener('click',function(e){
 $('more').addEventListener('click',function(){limit+=30;render()});
 $('tab-all').addEventListener('click',function(){view='all';limit=30;render()});
 $('tab-saved').addEventListener('click',function(){view='saved';limit=30;render()});
+$('tab-fresh').addEventListener('click',function(){view='fresh';limit=30;render()});
 $('reset').addEventListener('click',function(){
   $('form').querySelectorAll('input[type=checkbox]').forEach(function(el){el.checked=false});
   $('age').value='';$('inc').value='';$('sex').value='0';$('hh').value='1';$('sido').value='';fillGu();$('exampleTag').textContent='';keep();render();$('age').focus();

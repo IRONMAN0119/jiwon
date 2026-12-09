@@ -247,6 +247,32 @@ def write_chunks(S, D):
             open(f, "w", encoding="utf-8").write(new)
 
 
+FRESH_DAYS = 45   # 이 기간 안에 처음 보인 제도를 '새 지원금'으로 보여 준다
+FRESH_MIN = 20    # 그 기간에 새 제도가 적으면 최근 것부터 이만큼은 채운다
+
+
+def track_fresh(S, today):
+    """제도가 우리 데이터에 처음 나타난 날을 seen.json 에 기록하고, 최근 것 목록을 돌려준다."""
+    f = os.path.join(ROOT, "seen.json")
+    seen = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
+    first_run = not seen
+    for r in S:
+        sid = r["서비스ID"]
+        if sid not in seen:
+            # 처음 만들 때는 정부 등록일을 쓰고, 그 뒤로는 우리가 처음 본 날을 쓴다
+            reg = (r.get("등록일시") or "")[:8]
+            seen[sid] = int(reg) if (first_run and reg.isdigit()) else today
+    json.dump(seen, open(f, "w", encoding="utf-8"), separators=(",", ":"), sort_keys=True)
+    live = {r["서비스ID"] for r in S if "개인" in (r["사용자구분"] or "") or "가구" in (r["사용자구분"] or "")}
+    recent = sorted(((d, i) for i, d in seen.items() if i in live), reverse=True)
+    t = datetime.date(today // 10000, today // 100 % 100, today % 100) - datetime.timedelta(days=FRESH_DAYS)
+    cut = t.year * 10000 + t.month * 100 + t.day
+    picked = [(d, i) for d, i in recent if d >= cut]
+    if len(picked) < FRESH_MIN:
+        picked = recent[:FRESH_MIN]
+    return [[i, d] for d, i in picked[:300]]
+
+
 def load_guides():
     f = os.path.join(ROOT, "tools", "guides.py")
     if not os.path.exists(f):
@@ -403,6 +429,7 @@ def main():
     guides = write_guides({r["서비스ID"]: r for r in S})
     meta["pages"] = write_pages(S, meta["fields"], meta["updated"], guides, D)
     meta["chunks"] = CHUNKS
+    meta["fresh"] = track_fresh(S, kst.year * 10000 + kst.month * 100 + kst.day)
     write_chunks(S, D)
     print(f"상세 자료 {len(D)}건을 반영했습니다.")
     open(data_path, "w", encoding="utf-8").write(body)
